@@ -2,7 +2,7 @@
 
 :javascript
   $(function() {
-    $('#show_machines_location_#{location.id}').html(loadingHTML());
+    $('#show_machines_location_#{location.id}').html(takeSummaryMachines(#{location.id}) || loadingHTML());
     $.get('/locations/#{location.id}/render_machines?' + machineSortQueryParam(), function(data) {
       $('#show_machines_location_#{location.id}').html(data);
     });

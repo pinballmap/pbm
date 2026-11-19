@@ -24,6 +24,12 @@ module MachinePagesHelper
     machine.machine_group_id ? Machine.where(machine_group_id: machine.machine_group_id).minimum(:id) : machine.id
   end
 
+  def machine_page_canonical_ids(machines)
+    group_ids = machines.filter_map(&:machine_group_id).uniq
+    group_min_ids = group_ids.empty? ? {} : Machine.where(machine_group_id: group_ids).group(:machine_group_id).minimum(:id)
+    machines.to_h { |m| [ m.id, m.machine_group_id ? group_min_ids[m.machine_group_id] : m.id ] }
+  end
+
   def machine_page_description(machine)
     machines = machine.all_machines_in_machine_group.sort_by(&:id)
     name = machine_page_name(machine)

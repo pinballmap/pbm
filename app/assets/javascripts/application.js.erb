@@ -162,7 +162,20 @@ function filtersFromSearchParams(query) {
   return filters;
 }
 
+// The server-rendered summary's machine rows stand in for the detail's machine list while it loads
+var summaryMachines = null;
+
+function takeSummaryMachines(locationID) {
+  var html = summaryMachines && summaryMachines.id === locationID ? summaryMachines.html : null;
+  summaryMachines = null;
+  return html;
+}
+
 function setLocationsHtml(html) {
+  var summary = $('#location_summary');
+  if (summary.length) {
+    summaryMachines = { id: summary.data('location-id'), html: $('#location_summary_machines').html() };
+  }
   selectedLocationID = null;
   if (map && map.getLayer('points')) {
     map.setLayoutProperty('points', 'icon-image', buildIconImageExpr(null));
@@ -213,7 +226,9 @@ function loadSearchResults(ajaxOptions) {
   var listSeq = ++listRequestSeq;
   markersBounds = null;
   listStale = false;
-  $('#locations').css('opacity', '').html(loadingHTML());
+  if (!$('#location_summary').length) {
+    $('#locations').css('opacity', '').html(loadingHTML());
+  }
   return $.ajax(ajaxOptions).done(function(data) {
     if (markersSeq !== markersRequestSeq || listSeq !== listRequestSeq) return;
     setLocationsHtml(data);

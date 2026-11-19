@@ -20,7 +20,8 @@ class MapsController < ApplicationController
   rate_limit to: 10, within: 10.minutes, only: %i[region_location_load map_location_load get_bounds_load nearby_locations_load get_bounds region_init_load map_location_data], if: -> { !request.xhr? && !bot? }, scope: "non_xhr", name: "non_xhr"
 
   def map
-    if !params[:by_location_id].blank? && (loc = Location.includes(:machines).where(id: params[:by_location_id]).first)
+    if !params[:by_location_id].blank? && (loc = Location.includes(:machines, :location_type, :last_updated_by_user, location_machine_xrefs: :machine).where(id: params[:by_location_id]).first)
+      @summary_location = loc if Array(params[:by_location_id]).size == 1
       @title_params[:title] = "#{loc.name} - Pinball Map"
       @canonical_url = map_url(by_location_id: loc.id, protocol: "https")
       machine_length = " - " + loc.machine_count.to_s + " " + "machine".pluralize(loc.machine_count) unless loc.machine_count.zero?
