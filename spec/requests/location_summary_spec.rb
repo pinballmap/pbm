@@ -25,8 +25,8 @@ describe 'location summary on the map page', type: :request do
     summary = doc.at('#location_summary')
     expect(summary.at('h1').text).to eq('Ground </script> Kontrol')
     expect(summary.text).to include('115 NW 5th Ave, Portland, OR 97209')
-    expect(summary.css('.summary_machine_link').map(&:text)).to eq([ 'Attack from Mars', 'Godzilla (Pro)' ])
-    expect(summary.css('.summary_machine_link').map { |a| a['href'] }).to eq([ "/map?by_machine_id=#{@single.id}", "/map?by_machine_id=#{@grouped_first.id}" ])
+    expect(summary.css('.machine_page_link').map(&:text)).to eq([ 'Attack from Mars', 'Godzilla (Pro)' ])
+    expect(summary.css('.machine_page_link').map { |a| a['href'] }).to eq([ "/map?by_machine_id=#{@single.id}", "/map?by_machine_id=#{@grouped_first.id}" ])
     expect(summary.at('.permalink')['href']).to eq("/map?by_location_id=#{@location.id}")
   end
 

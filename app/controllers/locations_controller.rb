@@ -190,7 +190,9 @@ class LocationsController < ApplicationController
     sort = Machine::SORT_OPTIONS.include?(params[:sort]) ? params[:sort] : "alphabetical"
     machines = machines.sort_by { |lmx| Machine.sort_key(lmx.machine, sort, life_list_machine_ids) }
 
-    render partial: "locations/render_machines", locals: { location_machine_xrefs: machines, logged_in: logged_in, life_list_machine_ids: life_list_machine_ids }
+    machine_page_ids = helpers.machine_page_canonical_ids(machines.map(&:machine))
+
+    render partial: "locations/render_machines", locals: { location_machine_xrefs: machines, logged_in: logged_in, life_list_machine_ids: life_list_machine_ids, machine_page_ids: machine_page_ids }
   end
 
   def render_lmx_count_row

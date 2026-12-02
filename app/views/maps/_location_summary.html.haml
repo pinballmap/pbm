@@ -49,7 +49,7 @@
             %div.machine_lmx
               %div.machine_name_container
                 %div.machine_name
-                  %a.summary_machine_link{href: "/map?by_machine_id=#{machine_page_ids[lmx.machine.id]}"}= lmx.machine.name
+                  = link_to lmx.machine.name, map_path(by_machine_id: machine_page_ids[lmx.machine.id]), class: 'machine_page_link'
                   %span.machine_year_man= lmx.machine.year_and_manufacturer
                 %div.machine_icons_container
                   %div.remove_machine_container
