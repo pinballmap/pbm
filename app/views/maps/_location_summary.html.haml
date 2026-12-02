@@ -4,7 +4,6 @@
 - upcoming_events = l.events.upcoming.to_a
 - remove_icon = image_tag('icons/trash-can-outline.svg', alt: '')
 - details_icon = image_tag('icons/details.svg', alt: '', class: 'banner_icon')
-= location_json_ld(l, lmxs.size)
 #results_container
   %div#location_summary.search_result{data: {location_id: l.id}}
     %div.location_detail

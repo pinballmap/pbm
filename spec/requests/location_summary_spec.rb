@@ -34,6 +34,7 @@ describe 'location summary on the map page', type: :request do
     get '/map', params: { by_location_id: @location.id }
 
     expect(response.body).not_to include('Ground </script>')
+    expect(doc.at('#locations script[type="application/ld+json"]')).to be_nil
     place = json_ld['mainEntity']
     expect(place['@type']).to eq('BarOrPub')
     expect(place['name']).to eq('Ground </script> Kontrol')

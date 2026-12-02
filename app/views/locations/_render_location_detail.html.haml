@@ -1,6 +1,6 @@
 %div#location_detail[l]
 	%div.location_name_container
-		%div{:class => "bold font22 location_name"}
+		%h1.bold.font22.location_name
 			=l.name
 		%div.location_tools.pointer
 			- if !user_signed_in?

@@ -28,7 +28,8 @@ module StructuredDataHelper
     "Skating Rink" => "SportsActivityLocation"
   }.freeze
 
-  def location_json_ld(location, machine_count)
+  def location_json_ld(location)
+    machine_count = location.location_machine_xrefs.select(&:machine).size
     place = {
       "@type" => SCHEMA_TYPE_BY_LOCATION_TYPE.fetch(location.location_type&.name, "Place"),
       "name" => location.name,
