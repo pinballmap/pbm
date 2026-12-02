@@ -7,7 +7,7 @@ APP=pbm
 
 # Dokku release to install, e.g. v0.35.20. Use the current droplet's version
 # unless a newer one is needed to support the Ubuntu release.
-DOKKU_TAG="v0.38.32"
+DOKKU_TAG="v0.38.34"
 
 # From `dokku domains:report pbm` (Domains app vhosts).
 DOMAINS="pinballmap.com www.pinballmap.com"
