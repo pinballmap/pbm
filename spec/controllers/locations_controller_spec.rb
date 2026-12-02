@@ -319,7 +319,20 @@ describe LocationsController, type: :controller do
     end
 
     def machine_order_from_response
-      response.body.scan(/machine_name">\s*(.*?)\s*</).flatten
+      Nokogiri::HTML(response.body).css('.machine_page_link').map(&:text)
+    end
+
+    it 'links each machine name to its canonical machine page' do
+      group = FactoryBot.create(:machine_group)
+      grouped_first = FactoryBot.create(:machine, name: 'Godzilla (Premium)', machine_group: group)
+      grouped = FactoryBot.create(:machine, name: 'Godzilla (Pro)', machine_group: group)
+      FactoryBot.create(:location_machine_xref, location: @location, machine: grouped)
+
+      get 'render_machines', params: { id: @location.id }
+
+      hrefs = Nokogiri::HTML(response.body).css('.machine_page_link').to_h { |a| [ a.text, a['href'] ] }
+      expect(hrefs['Godzilla (Pro)']).to eq("/map?by_machine_id=#{grouped_first.id}")
+      expect(hrefs['Zaphod']).to eq("/map?by_machine_id=#{zaphod.id}")
     end
 
     it 'defaults to alphabetical order (ignoring a leading "The") for an unrecognized sort param' do

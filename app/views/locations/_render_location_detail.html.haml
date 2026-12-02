@@ -1,6 +1,6 @@
 %div#location_detail[l]
 	%div.location_name_container
-		%div{:class => "bold font22 location_name"}
+		%h1.bold.font22.location_name
 			=l.name
 		%div.location_tools.pointer
 			- if !user_signed_in?
@@ -12,7 +12,7 @@
 				=image_tag( l.user_fave?(current_user.id) ? 'icons/heart-filled.svg' : 'icons/heart-empty.svg', :alt => 'fave this location', :id => "fave_location_img_#{l.id}", :class => 'fave_location')
 				%span.fave_location_tooltip
 					Favorite This Location
-			=link_to image_tag( 'icons/link-variant.svg' ), "/#{@region ? l.region.name.downcase : 'map'}/?by_location_id=#{l.id}", :id => l.id, :alt => 'link to this location', :class => 'permalink'
+			=link_to image_tag( 'icons/link-variant.svg', :alt => 'Link to this location' ), (@region ? "/#{l.region.name.downcase}/?by_location_id=#{l.id}" : map_path(by_location_id: l.id)), :id => l.id, :class => 'permalink'
 			%span.permalink_tooltip
 				Location Permalink
 	%div.m_10[l, :metadata]

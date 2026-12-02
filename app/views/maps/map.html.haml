@@ -152,7 +152,12 @@
         = render :partial => 'pages/intro'
     %div#map_activity_container
     %div#map_events_container
+    -# Outside #locations so it survives the JS swap of the summary
+    - if @summary_location
+      = location_json_ld(@summary_location)
     #locations
+      - if @summary_location
+        = render partial: 'maps/location_summary', locals: { l: @summary_location }
 
 - if (current_page?(map_path) && @map_no_params)
   :javascript

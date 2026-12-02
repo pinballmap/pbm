@@ -1,0 +1,66 @@
+-# Crawlable first paint for location pages; the interactive detail replaces it once initSearch loads
+- lmxs = l.location_machine_xrefs.select(&:machine).sort_by { |lmx| Machine.sort_key(lmx.machine, "alphabetical") }
+- machine_page_ids = machine_page_canonical_ids(lmxs.map(&:machine))
+- upcoming_events = l.events.upcoming.to_a
+- remove_icon = image_tag('icons/trash-can-outline.svg', alt: '')
+- details_icon = image_tag('icons/details.svg', alt: '', class: 'banner_icon')
+#results_container
+  %div#location_summary.search_result{data: {location_id: l.id}}
+    %div.location_detail
+      %div.location
+        %div.location_name_container
+          %h1.bold.font22.location_name= l.name
+          %div.location_tools
+            - if user_signed_in?
+              = image_tag(l.user_fave?(current_user.id) ? 'icons/heart-filled.svg' : 'icons/heart-empty.svg', alt: 'fave this location', class: 'fave_location')
+            - else
+              = link_to new_user_session_path, class: "no_underline" do
+                = image_tag('icons/heart-empty.svg', alt: 'fave this location', class: 'fave_location')
+            = link_to image_tag('icons/link-variant.svg', alt: 'Link to this location'), map_path(by_location_id: l.id), class: 'permalink'
+        %div.m_10
+          = render partial: 'locations/render_update_metadata', locals: { l: l }
+        - if ENV['AWS_BUCKET_NAME'].present? && !is_bot?
+          %div.location_thumbs
+            = render partial: 'location_picture_xrefs/show_thumbs', locals: { location_picture_xrefs: l.location_picture_xrefs }
+        %div.quick_buttons
+          - [['add_machine_location', 'icons/plus-outline.svg', 'Add a machine'], ['recent_location_activity_location', 'icons/newspaper-variant-multiple-outline.svg', 'Recent activity'], ['confirm_location', 'icons/check-outline.svg', 'Confirm lineup'], ['add_picture_location', 'icons/image.svg', 'Upload a picture']].each do |type, icon, desc|
+            %div.quick_button_sub_container
+              %div{class: "sub_nav_item #{type}_toggle"}
+                = image_tag(icon, alt: '', class: 'banner_icon')
+              %div.quick_button_desc= desc
+        - if upcoming_events.any?
+          %div.upcoming_events_button_container
+            %button.upcoming_events_location_toggle{type: 'button'}
+              = image_tag('icons/calendar-outline.svg', alt: '', class: 'banner_icon')
+              %span Upcoming events
+        %div.lmx_count_row
+          %div.lmx_count_spacer
+          %div.lmx_count_center
+            %div.black.font18.center.lmx_count= pluralize(lmxs.size, ' machine')
+            - if lmxs.size > 1
+              = image_tag('icons/dice-multiple-outline.svg', alt: '', class: 'random_machine_icon')
+          - if lmxs.size > 1
+            %div.lmx_sort_container
+              = image_tag('icons/sort-variant.svg', alt: '', class: 'machine_sort_icon')
+          - else
+            %div.lmx_count_spacer
+        %div#location_summary_machines.show_machines_location
+          - lmxs.each do |lmx|
+            %div.machine_lmx
+              %div.machine_name_container
+                %div.machine_name
+                  = link_to lmx.machine.name, map_path(by_machine_id: machine_page_ids[lmx.machine.id]), class: 'machine_page_link'
+                  %span.machine_year_man= lmx.machine.year_and_manufacturer
+                %div.machine_icons_container
+                  %div.remove_machine_container
+                    %div.remove_machine_button
+                      = remove_icon
+              .clear
+              %div.sub_nav_item.machine_tools_lmx_toggle
+                = details_icon
+                %span Machine details
+              %hr/
+        - if upcoming_events.any?
+          %div.quick_button_content_header= pluralize(upcoming_events.size, 'upcoming event')
+          - upcoming_events.each do |e|
+            = render 'shared/event_item', e: e, show_location_link: false
