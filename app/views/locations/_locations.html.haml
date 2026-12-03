@@ -65,6 +65,8 @@
   }
 
 #results_container
+  - if machine_page
+    = render partial: 'maps/machine_summary', locals: { machine: machine_page }
   - if @viewport_results && @locations_size == 0
     %p#not_found.red.bold
       No results in the current map view.

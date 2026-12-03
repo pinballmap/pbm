@@ -28,6 +28,8 @@ class MapsController < ApplicationController
       machine_list = " - " + loc.machine_names_first_no_year.join(", ") unless loc.machine_names_first_no_year.empty?
       @title_params[:title_meta] = "#{loc.name} on Pinball Map! " + loc.full_street_address + machine_length.to_s + machine_list.to_s
     elsif (machine = helpers.machine_page_machine(params))
+      @summary_machine = machine
+      @og_image = machine.all_machines_in_machine_group.sort_by(&:id).find { |m| m.opdb_img.present? }&.opdb_img
       @title_params[:title] = helpers.machine_page_title(machine)
       @title_params[:title_meta] = helpers.machine_page_description(machine)
       @canonical_url = map_url(by_machine_id: helpers.machine_page_canonical_id(machine), protocol: "https")

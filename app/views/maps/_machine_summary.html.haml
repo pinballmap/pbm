@@ -1,0 +1,35 @@
+- s = machine_summary(machine)
+%div#machine_summary.machine_summary
+  %div.machine_summary_top
+    - if (img = s[:image_machine])
+      = image_tag img.opdb_img, alt: "#{s[:name]} backglass", width: img.opdb_img_width, height: img.opdb_img_height, class: 'machine_summary_img', fetchpriority: 'high'
+    %div.machine_summary_info
+      %h1.machine_summary_name= s[:name]
+      - if s[:details].any?
+        %p.machine_summary_details= s[:details].join(' · ')
+      - if s[:rank]
+        %p.machine_summary_rank ##{number_with_delimiter(s[:rank])} most common machine on Pinball Map
+  - if s[:versions].any?
+    %p.machine_summary_row
+      %span.bold Versions:
+      = safe_join(s[:versions].map { |label, id| link_to(label, map_path(by_machine_single_id: id)) }, ' · ')
+  - if s[:top_cities].any?
+    %p.machine_summary_row
+      %span.bold Most found in:
+      = safe_join(s[:top_cities].map { |city, state, country, count| link_to("#{city}, #{state.presence || country} (#{count})", state.present? ? map_path(by_city_name: city, by_state_name: state, by_machine_id: s[:canonical_id]) : map_path(by_city_no_state: city, by_country: country, by_machine_id: s[:canonical_id])) }, ' · ')
+  - if (added = s[:last_added])
+    %p.machine_summary_row
+      %span.bold Last added:
+      = link_to added[:name], map_path(by_location_id: added[:location_id])
+      = "(#{[added[:city], added[:state]].compact_blank.join(', ')}), #{time_ago_in_words(added[:at])} ago"
+  - counts = []
+  - counts << (s[:life_list_count] == 1 ? "On 1 player's life list" : "On #{number_with_delimiter(s[:life_list_count])} players' life lists") if s[:life_list_count].positive?
+  - counts << "#{number_with_delimiter(s[:score_count])} #{'score'.pluralize(s[:score_count])} logged" if s[:score_count].positive?
+  - if counts.any?
+    %p.machine_summary_row= counts.join(' · ')
+  - if s[:in_my_life_list]
+    %p.machine_summary_row== You've played this. #{link_to 'See your list', profile_user_path(current_user.id, anchor: 'life_list_section')}.
+  - if s[:opdb_id]
+    %div.external_link_container.machine_summary_external
+      %p Find machine tips, rules, & videos on
+      = render partial: 'location_machine_xrefs/matchplay', locals: { opdb_id: s[:opdb_id] }

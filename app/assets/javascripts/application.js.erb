@@ -226,7 +226,7 @@ function loadSearchResults(ajaxOptions) {
   var listSeq = ++listRequestSeq;
   markersBounds = null;
   listStale = false;
-  if (!$('#location_summary').length) {
+  if (!$('#location_summary, [data-initial-summary]').length) {
     $('#locations').css('opacity', '').html(loadingHTML());
   }
   return $.ajax(ajaxOptions).done(function(data) {

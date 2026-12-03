@@ -712,7 +712,7 @@ describe LocationsController do
 
       expect(page.body).to have_css('#next_link', visible: true)
 
-      click_link('2')
+      within('#next_link') { click_link('2') }
 
       sleep 1
 

@@ -39,15 +39,74 @@ module MachinePagesHelper
     desc = "Where to play #{name}#{oldest.year_and_manufacturer} pinball. "
     desc += location_count.zero? ? "It isn't currently listed at any locations on Pinball Map." : "Pinball Map lists it at #{number_with_delimiter(location_count)} #{'location'.pluralize(location_count)}."
     if machines.size > 1
-      versions = machines.map { |m| m.name.start_with?(name) ? m.name.delete_prefix(name).strip.delete_prefix("(").delete_suffix(")") : m.name }
+      versions = machines.map { |m| machine_version_label(m, name) }
       desc += " Versions: #{versions.compact_blank.join(', ')}."
     end
     desc
+  end
+
+  MACHINE_TYPE_LABELS = { "em" => "Electro-mechanical", "me" => "Mechanical", "ss" => "Solid state" }.freeze
+  MACHINE_DISPLAY_LABELS = {
+    "alphanumeric" => "Alphanumeric display", "cga" => "CGA display", "dmd" => "Dot matrix display",
+    "lcd" => "LCD display", "lights" => "Backglass lights", "reels" => "Score reels"
+  }.freeze
+
+  def machine_summary(machine)
+    machines = machine.all_machines_in_machine_group.sort_by(&:id)
+    name = machine_page_name(machine)
+    oldest = machines.min_by { |m| m.year || Float::INFINITY }
+    ids = machines.map(&:id)
+
+    {
+      name: name,
+      canonical_id: ids.first,
+      image_machine: ([ machine ] + machines).find { |m| m.opdb_img.present? },
+      opdb_id: ([ machine ] + machines).find { |m| m.opdb_id.present? }&.opdb_id,
+      details: [ oldest.manufacturer, oldest.year, MACHINE_TYPE_LABELS[oldest.machine_type], MACHINE_DISPLAY_LABELS[oldest.machine_display] ].compact_blank,
+      versions: machines.size > 1 ? machines.map { |m| [ machine_version_label(m, name).presence || m.name, m.id ] } : [],
+      in_my_life_list: current_user && UserMachineXref.where(user: current_user, machine_id: ids).exists?
+    }.merge(Rails.cache.fetch([ "machine_summary_stats", ids ], expires_in: 1.hour) { machine_summary_stats(machines) })
   end
 
   private
 
   def machine_page_name(machine)
     machine.machine_group&.name || machine.name
+  end
+
+  def machine_version_label(machine, group_name)
+    machine.name.start_with?(group_name) ? machine.name.delete_prefix(group_name).strip.delete_prefix("(").delete_suffix(")") : machine.name
+  end
+
+  def machine_summary_stats(machines)
+    ids = machines.map(&:id)
+    lmxs = LocationMachineXref.where(machine_id: ids)
+    last_lmx = lmxs.where.not(created_at: nil).order(created_at: :desc).includes(:location).first
+
+    {
+      rank: machine_rank(machines.sum(&:lmx_count)),
+      top_cities: lmxs.joins(:location)
+        .group("locations.city", "locations.state", "locations.country")
+        .having("COUNT(DISTINCT locations.id) > 1")
+        .order(Arel.sql("COUNT(DISTINCT locations.id) DESC, locations.city"))
+        .limit(5)
+        .pluck("locations.city", "locations.state", "locations.country", Arel.sql("COUNT(DISTINCT locations.id)")),
+      last_added: last_lmx&.location && { location_id: last_lmx.location_id, name: last_lmx.location.name, city: last_lmx.location.city, state: last_lmx.location.state, at: last_lmx.created_at },
+      life_list_count: UserMachineXref.where(machine_id: ids).distinct.count(:user_id),
+      score_count: MachineScoreXref.where(machine_id: ids).count
+    }
+  end
+
+  # Versions in a machine group share one rank
+  def machine_rank(lmx_count)
+    return nil unless lmx_count.positive?
+
+    sql = <<~SQL
+      SELECT COUNT(*) + 1 FROM (
+        SELECT SUM(lmx_count) AS total FROM machines
+        GROUP BY COALESCE('g' || machine_group_id, 'm' || id)
+      ) totals WHERE total > ?
+    SQL
+    Machine.connection.select_value(Machine.sanitize_sql_array([ sql, lmx_count ]))
   end
 end

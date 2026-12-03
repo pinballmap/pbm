@@ -1895,6 +1895,59 @@ h1.location_name {
   text-decoration: underline;
 }
 
+.machine_summary {
+  background-color: var(--lightpurple);
+  @include radius(10px);
+  padding: 12px;
+  margin-bottom: 15px;
+  color: var(--darkgrey);
+  font-size: 14px;
+}
+
+.machine_summary_top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.machine_summary_img {
+  width: 130px;
+  height: auto;
+  flex-shrink: 0;
+  @include radius(8px);
+}
+
+h1.machine_summary_name {
+  margin: 0 0 4px 0;
+  text-align: left;
+  cursor: auto;
+  line-height: 28px;
+  font-size: 22px;
+  font-family: $Nunito_800ExtraBold;
+  color: var(--brightpurple);
+}
+
+#locations .machine_summary p {
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.machine_summary_rank {
+  font-weight: bold;
+  color: var(--red);
+}
+
+.machine_summary_external {
+  margin-top: 8px;
+}
+
+#locations .machine_summary_external p {
+  margin: 0 0 5px 0;
+}
+
 .region,
 .all_ages,
 .payment_type,
