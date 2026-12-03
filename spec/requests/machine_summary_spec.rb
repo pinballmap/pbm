@@ -53,6 +53,35 @@ describe 'machine summary on machine pages', type: :request do
     expect(response.body).to include('5 locations')
   end
 
+  it 'scopes a single version page to that version' do
+    get '/map', params: { by_machine_single_id: @premium.id }
+
+    expect(summary.at('h1').text).to eq('Godzilla (Premium)')
+    expect(summary.at('.machine_summary_details').text).to eq('Stern · 2021')
+    expect(summary.at('.machine_summary_rank').text).to eq('Godzilla is the #2 most common machine on Pinball Map')
+    expect(summary.at('img.machine_summary_img')['src']).to eq('https://img.opdb.org/godzilla.jpg')
+    links = summary.css('a').map { |a| [ a.text, a['href'] ] }
+    expect(links).to include(
+      [ 'All', "/map?by_machine_id=#{@pro.id}" ],
+      [ 'Pro', "/map?by_machine_single_id=#{@pro.id}" ],
+      [ 'Lonely', "/map?by_location_id=#{LocationMachineXref.last.location_id}" ]
+    )
+    expect(links.map(&:first)).not_to include('Premium')
+    expect(summary.text).not_to include('Most found in')
+    expect(summary.text).to include("On 1 player's life list")
+    expect(summary.text).not_to include('score logged')
+    expect(Nokogiri::HTML(response.body).at('meta[property="og:image"]')['content']).to eq('https://img.opdb.org/godzilla.jpg')
+
+    get '/map_location_data', params: { by_machine_single_id: [ @pro.id ] }, xhr: true
+
+    expect(summary.at('h1').text).to eq('Godzilla (Pro)')
+    expect(summary.css('a').map { |a| [ a.text, a['href'] ] }).to include(
+      [ 'Portland, OR (2)', "/map?by_city_name=Portland&by_machine_single_id=#{@pro.id}&by_state_name=OR" ],
+      [ 'Premium', "/map?by_machine_single_id=#{@premium.id}" ]
+    )
+    expect(summary.text).to include('1 score logged')
+  end
+
   it 'skips sections with no data' do
     get '/map', params: { by_machine_id: @rare.id }
 

@@ -1,5 +1,6 @@
 module MachinePagesHelper
-  def machine_page_machine(params)
+  # Returns [machine, version_only]; version_only is a single version of a grouped machine
+  def machine_summary_target(params)
     return nil if @region
 
     # The map JS sends ungrouped machines as by_machine_single_id, which shows the same results
@@ -11,17 +12,13 @@ module MachinePagesHelper
     return nil if (MapsController::MAP_FILTER_PARAMS + [ :by_machine_year ] - [ key ]).any? { |k| params[k].present? }
 
     machine = Machine.find_by(id: ids.first)
-    return nil if machine.nil? || (key == :by_machine_single_id && machine.machine_group_id)
+    return nil if machine.nil?
 
-    machine
+    [ machine, key == :by_machine_single_id && machine.machine_group_id.present? ]
   end
 
-  def machine_page_title(machine)
-    "#{machine_page_name(machine)} - Where to Play - Pinball Map"
-  end
-
-  def machine_page_canonical_id(machine)
-    machine.machine_group_id ? Machine.where(machine_group_id: machine.machine_group_id).minimum(:id) : machine.id
+  def machine_page_title(machine, version_only: false)
+    "#{version_only ? machine.name : machine_page_name(machine)} - Where to Play - Pinball Map"
   end
 
   def machine_page_canonical_ids(machines)
@@ -30,17 +27,18 @@ module MachinePagesHelper
     machines.to_h { |m| [ m.id, m.machine_group_id ? group_min_ids[m.machine_group_id] : m.id ] }
   end
 
-  def machine_page_description(machine)
-    machines = machine.all_machines_in_machine_group.sort_by(&:id)
-    name = machine_page_name(machine)
+  def machine_page_description(machine, version_only: false)
+    group = machine.all_machines_in_machine_group.sort_by(&:id)
+    machines = version_only ? [ machine ] : group
+    group_name = machine_page_name(machine)
     oldest = machines.min_by { |m| m.year || Float::INFINITY }
     location_count = LocationMachineXref.where(machine_id: machines.map(&:id)).distinct.count(:location_id)
 
-    desc = "Where to play #{name}#{oldest.year_and_manufacturer} pinball. "
+    desc = "Where to play #{version_only ? machine.name : group_name}#{oldest.year_and_manufacturer} pinball. "
     desc += location_count.zero? ? "It isn't currently listed at any locations on Pinball Map." : "Pinball Map lists it at #{number_with_delimiter(location_count)} #{'location'.pluralize(location_count)}."
-    if machines.size > 1
-      versions = machines.map { |m| machine_version_label(m, name) }
-      desc += " Versions: #{versions.compact_blank.join(', ')}."
+    if group.size > 1
+      versions = (version_only ? group - [ machine ] : group).map { |m| machine_version_label(m, group_name) }
+      desc += " #{version_only ? 'Other versions' : 'Versions'}: #{versions.compact_blank.join(', ')}."
     end
     desc
   end
@@ -51,21 +49,25 @@ module MachinePagesHelper
     "lcd" => "LCD display", "lights" => "Backglass lights", "reels" => "Score reels"
   }.freeze
 
-  def machine_summary(machine)
-    machines = machine.all_machines_in_machine_group.sort_by(&:id)
-    name = machine_page_name(machine)
+  def machine_summary(machine, version_only: false)
+    group = machine.all_machines_in_machine_group.sort_by(&:id)
+    machines = version_only ? [ machine ] : group
+    group_name = machine_page_name(machine)
     oldest = machines.min_by { |m| m.year || Float::INFINITY }
     ids = machines.map(&:id)
 
     {
-      name: name,
-      canonical_id: ids.first,
-      image_machine: ([ machine ] + machines).find { |m| m.opdb_img.present? },
-      opdb_id: ([ machine ] + machines).find { |m| m.opdb_id.present? }&.opdb_id,
+      name: version_only ? machine.name : group_name,
+      group_name: group_name,
+      version_only: version_only,
+      machine_id: machine.id,
+      canonical_id: group.first.id,
+      image_machine: ([ machine ] + group).find { |m| m.opdb_img.present? },
+      opdb_id: ([ machine ] + group).find { |m| m.opdb_id.present? }&.opdb_id,
       details: [ oldest.manufacturer, oldest.year, MACHINE_TYPE_LABELS[oldest.machine_type], MACHINE_DISPLAY_LABELS[oldest.machine_display] ].compact_blank,
-      versions: machines.size > 1 ? machines.map { |m| [ machine_version_label(m, name).presence || m.name, m.id ] } : [],
+      versions: group.size > 1 ? group.map { |m| [ machine_version_label(m, group_name).presence || m.name, m.id ] } : [],
       in_my_life_list: current_user && UserMachineXref.where(user: current_user, machine_id: ids).exists?
-    }.merge(Rails.cache.fetch([ "machine_summary_stats", ids ], expires_in: 1.hour) { machine_summary_stats(machines) })
+    }.merge(Rails.cache.fetch([ "machine_summary_stats", ids ], expires_in: 1.hour) { machine_summary_stats(ids, group.sum(&:lmx_count)) })
   end
 
   private
@@ -78,13 +80,12 @@ module MachinePagesHelper
     machine.name.start_with?(group_name) ? machine.name.delete_prefix(group_name).strip.delete_prefix("(").delete_suffix(")") : machine.name
   end
 
-  def machine_summary_stats(machines)
-    ids = machines.map(&:id)
+  def machine_summary_stats(ids, group_lmx_count)
     lmxs = LocationMachineXref.where(machine_id: ids)
     last_lmx = lmxs.where.not(created_at: nil).order(created_at: :desc).includes(:location).first
 
     {
-      rank: machine_rank(machines.sum(&:lmx_count)),
+      rank: machine_rank(group_lmx_count),
       top_cities: lmxs.joins(:location)
         .group("locations.city", "locations.state", "locations.country")
         .having("COUNT(DISTINCT locations.id) > 1")

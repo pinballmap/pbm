@@ -230,10 +230,16 @@ describe MapsController do
       expect(response.body).to include(%(<link href="https://www.example.com/map?by_machine_id=#{solo.id}" rel="canonical">))
     end
 
-    it 'leaves a single version of a grouped machine untitled' do
-      get map_path, params: { by_machine_single_id: [ @pro.id ] }
+    it 'titles a single version of a grouped machine by its own name and canonicalizes to itself' do
+      get map_path, params: { by_machine_single_id: [ @premium.id ] }
 
-      expect(response.body).not_to include('Where to Play')
+      expect(response.body).to include('<title>Godzilla (Premium) - Where to Play - Pinball Map</title>')
+      expect(response.body).to include('Where to play Godzilla (Premium) (Stern, 2021) pinball. Pinball Map lists it at 1 location. Other versions: Pro.')
+      expect(response.body).to include(%(<link href="https://www.example.com/map?by_machine_single_id=#{@premium.id}" rel="canonical">))
+
+      get map_location_data_path, params: { by_machine_single_id: [ @premium.id ] }
+
+      expect(response.body).to include('document.title = "Godzilla (Premium) - Where to Play - Pinball Map"')
     end
 
     it 'is skipped when other filters are combined with the machine' do

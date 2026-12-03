@@ -160,7 +160,7 @@
         = render partial: 'maps/location_summary', locals: { l: @summary_location }
       - elsif @summary_machine
         #results_container{data: {initial_summary: true}}
-          = render partial: 'maps/machine_summary', locals: { machine: @summary_machine }
+          = render partial: 'maps/machine_summary', locals: { machine: @summary_machine, version_only: @summary_version_only }
 
 - if (current_page?(map_path) && @map_no_params)
   :javascript

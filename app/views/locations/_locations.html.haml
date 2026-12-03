@@ -27,11 +27,12 @@
 
       window.history.pushState('', '', a.pathname + a.search);
     }
-- machine_page = machine_page_machine(params)
-- if machine_page
+- summary_machine, summary_version_only = machine_summary_target(params)
+- if summary_machine
+  - machine_title = machine_page_title(summary_machine, version_only: summary_version_only)
   :javascript
-    document.title = "#{j machine_page_title(machine_page)}";
-    $('meta[property="og:title"]').attr("content", "#{j machine_page_title(machine_page)}");
+    document.title = "#{j machine_title}";
+    $('meta[property="og:title"]').attr("content", "#{j machine_title}");
 - elsif @locations_size == 1
   :javascript
     var locationName = "#{j @locations.first&.name}";
@@ -65,8 +66,8 @@
   }
 
 #results_container
-  - if machine_page
-    = render partial: 'maps/machine_summary', locals: { machine: machine_page }
+  - if summary_machine
+    = render partial: 'maps/machine_summary', locals: { machine: summary_machine, version_only: summary_version_only }
   - if @viewport_results && @locations_size == 0
     %p#not_found.red.bold
       No results in the current map view.

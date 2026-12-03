@@ -27,12 +27,15 @@ class MapsController < ApplicationController
       machine_length = " - " + loc.machine_count.to_s + " " + "machine".pluralize(loc.machine_count) unless loc.machine_count.zero?
       machine_list = " - " + loc.machine_names_first_no_year.join(", ") unless loc.machine_names_first_no_year.empty?
       @title_params[:title_meta] = "#{loc.name} on Pinball Map! " + loc.full_street_address + machine_length.to_s + machine_list.to_s
-    elsif (machine = helpers.machine_page_machine(params))
+    elsif (target = helpers.machine_summary_target(params))
+      machine, version_only = target
       @summary_machine = machine
-      @og_image = machine.all_machines_in_machine_group.sort_by(&:id).find { |m| m.opdb_img.present? }&.opdb_img
-      @title_params[:title] = helpers.machine_page_title(machine)
-      @title_params[:title_meta] = helpers.machine_page_description(machine)
-      @canonical_url = map_url(by_machine_id: helpers.machine_page_canonical_id(machine), protocol: "https")
+      @summary_version_only = version_only
+      group = machine.all_machines_in_machine_group.sort_by(&:id)
+      @og_image = ((version_only ? [ machine ] : []) + group).find { |m| m.opdb_img.present? }&.opdb_img
+      @title_params[:title] = helpers.machine_page_title(machine, version_only:)
+      @title_params[:title_meta] = helpers.machine_page_description(machine, version_only:)
+      @canonical_url = version_only ? map_url(by_machine_single_id: machine.id, protocol: "https") : map_url(by_machine_id: group.first.id, protocol: "https")
     end
 
     selected_machine_ids = (Array(params[:by_machine_id]) + Array(params[:by_machine_single_id]) + Array(params[:by_machine_id_ic]) + Array(params[:by_machine_single_id_ic])).map(&:to_i).uniq

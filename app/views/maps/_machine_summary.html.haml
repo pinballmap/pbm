@@ -1,4 +1,5 @@
-- s = machine_summary(machine)
+- s = machine_summary(machine, version_only: local_assigns[:version_only])
+- machine_filter = s[:version_only] ? { by_machine_single_id: s[:machine_id] } : { by_machine_id: s[:canonical_id] }
 %div#machine_summary.machine_summary
   %div.machine_summary_top
     - if (img = s[:image_machine])
@@ -8,15 +9,16 @@
       - if s[:details].any?
         %p.machine_summary_details= s[:details].join(' · ')
       - if s[:rank]
-        %p.machine_summary_rank ##{number_with_delimiter(s[:rank])} most common machine on Pinball Map
+        %p.machine_summary_rank= "#{"#{s[:group_name]} is the " if s[:version_only]}##{number_with_delimiter(s[:rank])} most common machine on Pinball Map"
   - if s[:versions].any?
     %p.machine_summary_row
       %span.bold Versions:
-      = safe_join(s[:versions].map { |label, id| link_to(label, map_path(by_machine_single_id: id)) }, ' · ')
+      - version_links = s[:versions].map { |label, id| id == s[:machine_id] && s[:version_only] ? content_tag(:span, label, class: 'bold') : link_to(label, map_path(by_machine_single_id: id)) }
+      = safe_join((s[:version_only] ? [ link_to('All', map_path(by_machine_id: s[:canonical_id])) ] : []) + version_links, ' · ')
   - if s[:top_cities].any?
     %p.machine_summary_row
       %span.bold Most found in:
-      = safe_join(s[:top_cities].map { |city, state, country, count| link_to("#{city}, #{state.presence || country} (#{count})", state.present? ? map_path(by_city_name: city, by_state_name: state, by_machine_id: s[:canonical_id]) : map_path(by_city_no_state: city, by_country: country, by_machine_id: s[:canonical_id])) }, ' · ')
+      = safe_join(s[:top_cities].map { |city, state, country, count| link_to("#{city}, #{state.presence || country} (#{count})", state.present? ? map_path(by_city_name: city, by_state_name: state, **machine_filter) : map_path(by_city_no_state: city, by_country: country, **machine_filter)) }, ' · ')
   - if (added = s[:last_added])
     %p.machine_summary_row
       %span.bold Last added:
