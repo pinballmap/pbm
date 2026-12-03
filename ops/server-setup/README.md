@@ -202,6 +202,10 @@ curl -k --resolve pinballmap.com:443:NEW_IP https://pinballmap.com/api/v1/region
 
 Reboot the new droplet once and confirm it comes back with SSH and the app up.
 
+Run `ssh root@NEW 'ssh -V'`. If it's OpenSSH 10.6 or later and your keys
+still start `ssh-ed25519`, do [Switching to post-quantum SSH
+keys](#switching-to-post-quantum-ssh-keys) after cutover.
+
 ### 6. Cutover
 
 1. Move the Reserved IP to the new droplet.
@@ -311,6 +315,79 @@ Stay logged in until they've confirmed `ssh root@SERVER_IP` works.
 On a rebuild, `pbm-server-setup` adds every key in root's
 `authorized_keys` to Dokku. A key that's only in Dokku has to be added again
 by hand.
+
+## Switching to post-quantum SSH keys
+
+Ed25519 keys may become breakable by quantum computers (NSA advisory, Dec
+2026). An attacker who can break your key could log in as you, but SSH
+sessions are already encrypted with post-quantum key exchange
+(`mlkem768x25519-sha256`), so recorded traffic is safe either way. This
+replaces your login key with `ssh-mldsa44-ed25519`, which needs OpenSSH 10.6
+or later on both your machine and the droplet. Until then, skip it.
+
+1. Check both sides. The first two should print 10.6 or later, and the last
+   two should each print an `mldsa` line:
+
+   ```bash
+   ssh -V
+   ssh root@SERVER_IP 'ssh -V'
+   ssh -Q key | grep -i mldsa
+   ssh root@SERVER_IP 'ssh -Q key' | grep -i mldsa
+   ```
+
+2. On your machine, make the new key. Give it a passphrase. Note the file
+   name it prints, e.g. `~/.ssh/id_mldsa44_ed25519`. If `-t` is refused,
+   `man ssh-keygen` lists the right name under `-t`.
+
+   ```bash
+   ssh-keygen -t mldsa44-ed25519
+   ```
+
+3. Log in the usual way and **stay logged in until step 5 is done**. Add
+   the new public key for root and for Dokku. Copy the `.pub` file's one line;
+   use `>>`, not `>`:
+
+   ```bash
+   echo 'ssh-mldsa44-ed25519 AAAA...new key... comment' >> /root/.ssh/authorized_keys
+   echo 'ssh-mldsa44-ed25519 AAAA...new key... comment' | dokku ssh-keys:add admin-pq
+   ```
+
+4. In a **second terminal**, check that the new key alone works for both:
+
+   ```bash
+   ssh -o IdentitiesOnly=yes -i ~/.ssh/id_mldsa44_ed25519 root@SERVER_IP exit && echo root OK
+   ssh -o IdentitiesOnly=yes -i ~/.ssh/id_mldsa44_ed25519 dokku@SERVER_IP apps:list
+   ```
+
+   Don't continue unless you see `root OK` and `pbm`.
+
+5. Remove the old key. Get its fingerprint on your machine with
+   `ssh-keygen -lf ~/.ssh/id_ed25519.pub`. On the droplet, find that
+   fingerprint in `dokku ssh-keys:list` (the setup script names keys
+   `admin1`, `admin2`, ...) and remove that name:
+
+   ```bash
+   dokku ssh-keys:remove admin1
+   ```
+
+   Then open `/root/.ssh/authorized_keys` with `nano` and delete the line
+   starting `ssh-ed25519` that ends with your old key's comment. Repeat
+   step 4 in the second terminal before logging out of the first.
+
+6. Add the new public key to the DO panel (Settings → Security) so new
+   droplets get it, and delete the old one. If DO won't accept the new key
+   type, keep the old key there for creating droplets and repeat this
+   section after each rebuild.
+
+7. Update anything else that uses the old key: other computers you deploy
+   from, and anyone you gave deploy access (they make their own new key).
+   Keep `~/.ssh/id_ed25519` until nothing uses it, then delete it.
+
+The droplet also proves its identity with a host key. Check which type
+you're getting with `ssh -v root@SERVER_IP exit 2>&1 | grep 'Server host key'`.
+Ubuntu creates host keys when it installs sshd, so a droplet built on a
+release with OpenSSH 10.6 or later should already show an `mldsa` type. If it
+still shows `ssh-ed25519`, leave it until the next rebuild.
 
 ## Keeping this current
 
