@@ -192,7 +192,7 @@ limit 25")
       @regions = Region.order(:name).pluck(:id, :name)
       @region_lastmods = Location.group(:region_id).maximum(:date_last_updated)
       @locations = Location.order(:id).pluck(:id, :date_last_updated)
-      @machines = machine_sitemap_entries
+      @machines, @machine_versions = machine_sitemap_entries
       render_to_string(template: "pages/sitemap", formats: [ :xml ], layout: false)
     end
     render xml: xml
@@ -294,11 +294,15 @@ limit 25")
 
     entries = {}
     listed = Set.new
+    versions = {}
     machines.each do |id, group_id|
       canonical_id = group_id ? group_canonical_ids[group_id] : id
       entries[canonical_id] = [ entries[canonical_id], lastmods[id] ].compact.max
-      listed << canonical_id if on_map_ids.include?(id)
+      next unless on_map_ids.include?(id)
+
+      listed << canonical_id
+      versions[id] = lastmods[id] if group_id
     end
-    entries.slice(*listed).sort.to_h
+    [ entries.slice(*listed).sort.to_h, versions.sort.to_h ]
   end
 end

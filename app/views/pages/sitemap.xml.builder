@@ -24,4 +24,11 @@ xml.urlset xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9" do
       xml.lastmod lastmod.to_date.iso8601 if lastmod
     end
   end
+
+  @machine_versions.each do |id, lastmod|
+    xml.url do
+      xml.loc "#{@base_url}/map?by_machine_single_id=#{id}"
+      xml.lastmod lastmod.to_date.iso8601 if lastmod
+    end
+  end
 end

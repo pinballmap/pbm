@@ -37,6 +37,22 @@ describe PagesController, type: :controller do
       expect(response.body).not_to include("by_machine_id=#{premium.id}<")
       expect(response.body).not_to include("by_machine_id=#{unused.id}<")
     end
+
+    it 'lists grouped versions that are on the map, but not ungrouped machines' do
+      group = FactoryBot.create(:machine_group, name: 'Godzilla')
+      pro = FactoryBot.create(:machine, name: 'Godzilla (Pro)', machine_group: group)
+      premium = FactoryBot.create(:machine, name: 'Godzilla (Premium)', machine_group: group)
+      solo = FactoryBot.create(:machine, name: 'Solo', machine_group: nil)
+      FactoryBot.create(:location_machine_xref, location: @location, machine: premium)
+      FactoryBot.create(:location_machine_xref, location: @location, machine: solo)
+
+      get 'sitemap'
+
+      expect(response.body).to match(%r{<loc>https://test.host/map\?by_machine_single_id=#{premium.id}</loc>\s*<lastmod>#{Date.today.iso8601}</lastmod>})
+      expect(response.body).not_to include("by_machine_single_id=#{pro.id}<")
+      expect(response.body).not_to include("by_machine_single_id=#{solo.id}<")
+      expect(response.body).to include("<loc>https://test.host/map?by_machine_id=#{solo.id}</loc>")
+    end
   end
 
   describe '#photos' do
