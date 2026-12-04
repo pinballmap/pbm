@@ -164,6 +164,12 @@ GEM
       countries (> 6.0, < 9.0)
     crass (1.0.9)
     csv (3.3.7)
+    dartsass-sprockets (3.2.1)
+      railties (>= 4.0.0)
+      sassc-embedded (~> 1.80.1)
+      sprockets (> 3.0)
+      sprockets-rails
+      tilt
     database_cleaner (2.1.0)
       database_cleaner-active_record (>= 2, < 3)
     database_cleaner-active_record (2.2.2)
@@ -226,6 +232,12 @@ GEM
       ffi (~> 1.0)
     globalid (1.4.0)
       activesupport (>= 6.1)
+    google-protobuf (4.36.2-arm64-darwin)
+      bigdecimal
+      rake (~> 13.3)
+    google-protobuf (4.36.2-x86_64-linux-gnu)
+      bigdecimal
+      rake (~> 13.3)
     groupdate (6.8.0)
       activesupport (>= 7.2)
     haml (7.5.2)
@@ -462,14 +474,12 @@ GEM
       logger
     ruby2_keywords (0.0.5)
     rubyzip (3.7.1)
-    sassc (2.4.0)
-      ffi (~> 1.9)
-    sassc-rails (2.1.2)
-      railties (>= 4.0.0)
-      sassc (>= 2.0)
-      sprockets (> 3.0)
-      sprockets-rails
-      tilt
+    sass-embedded (1.108.2-arm64-darwin)
+      google-protobuf (~> 4.31)
+    sass-embedded (1.108.2-x86_64-linux-gnu)
+      google-protobuf (~> 4.31)
+    sassc-embedded (1.80.10)
+      sass-embedded (~> 1.80)
     scout_apm (7.0.0)
       parser
     securerandom (0.4.1)
@@ -551,6 +561,7 @@ DEPENDENCIES
   capybara
   chartkick
   country_select
+  dartsass-sprockets
   database_cleaner
   debug
   derailed_benchmarks
@@ -585,7 +596,6 @@ DEPENDENCIES
   rubocop
   rubocop-rails-omakase
   ruby-vips
-  sassc-rails
   scout_apm
   selenium-webdriver
   semantic_logger!

@@ -1,3 +1,41 @@
+/** base rules kept from normalize.css v8 **/
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+h1 {
+  font-size: 2em;
+  margin: 0.67em 0;
+}
+
+code {
+  font-family: monospace, monospace;
+  font-size: 1em;
+}
+
+button,
+input,
+optgroup,
+select,
+textarea {
+  font-family: inherit;
+  font-size: 100%;
+  margin: 0;
+}
+
+button,
+[type="button"],
+[type="reset"],
+[type="submit"] {
+  -webkit-appearance: button;
+}
+
+[type="search"] {
+  -webkit-appearance: textfield;
+  outline-offset: -2px;
+}
+
 :root {
   --red: #fe46b0;
   --lightpink: #fff1f1;
@@ -851,6 +889,7 @@ p.alert {
 
 #header {
   top: 0;
+  line-height: 1.15;
   margin: 0 auto 0;
   width: 100%;
   min-width: 768px;
@@ -1087,11 +1126,6 @@ a.logo_link img {
 .login a,
 .login_new a {
   color: var(--red);
-}
-
-#login .button:hover {
-  background: var(--brightpurple);
-  color: black;
 }
 
 #login .error {
@@ -2926,7 +2960,8 @@ input.submit_button:hover,
 .cancel_button:hover,
 .add_high_score:hover,
 .new_location_picture_xref input.submit_picture:hover,
-#sort_toggle_btn:hover {
+#sort_toggle_btn:hover,
+#login .button:hover {
   box-shadow: 1px 1px 3px var(--shadow);
   -webkit-box-shadow: 1px 1px 3px var(--shadow);
   background: #4c3924;
@@ -4100,8 +4135,15 @@ gmp-place-autocomplete {
   border: 2px solid var(--border) !important;
   background-color: var(--white) !important;
   border-radius: 10px !important;
-  min-height: 60px;
   text-align: left;
+}
+
+.select2-container .select2-selection--multiple {
+  min-height: 60px;
+}
+
+.select2-container .select2-search--inline .select2-search__field {
+  margin-top: 0;
 }
 
 .select2-container--default .select2-selection--single .select2-selection__rendered {
@@ -4110,10 +4152,6 @@ gmp-place-autocomplete {
 
 .select2-container--default .select2-selection--single .select2-selection__placeholder {
   color: var(--medgrey) !important;
-}
-
-.profile .select2-container--default .select2-selection--single {
-  min-height: auto;
 }
 
 .select2-search--dropdown .select2-search__field,
@@ -4209,7 +4247,9 @@ gmp-place-autocomplete {
 .add_machine_select_wrapper .select2-container--default .select2-selection--single .select2-selection__arrow,
 #score_maker .select2-container--default .select2-selection--single,
 .operators_select_col .select2-container--default .select2-selection--single,
-.add_machine_select_wrapper .select2-container--default .select2-selection--single {
+.add_machine_select_wrapper .select2-container--default .select2-selection--single,
+.profile .select2-container--default .select2-selection--single,
+.select2-container--default .select2-selection--single .select2-selection__arrow {
   height: 32px !important;
   min-height: 32px !important;
 }

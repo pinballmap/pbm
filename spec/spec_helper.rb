@@ -73,6 +73,8 @@ RSpec.configure do |config|
   config.include FeatureHelpers, type: :feature
 
   config.before(:suite) do
+    # Loads the lazy routes so Devise's Warden serializers exist before the first login_as
+    Devise.mappings
     DatabaseCleaner.clean_with(:truncation)
   end
 
@@ -136,13 +138,5 @@ RSpec.configure do |config|
     DatabaseCleaner.clean
     Warden.test_reset!
   end
-end
-
-Warden::Manager.serialize_into_session do |user|
-  user.id
-end
-
-Warden::Manager.serialize_from_session do |id|
-  User.find(id)
 end
 # rubocop:enable Style/MixinUsage
