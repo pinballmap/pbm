@@ -83,14 +83,3 @@ If the site loads properly it will be an empty version of pinballmap.com. A data
 
 * `psql -U username -d pbm_dev < pbm_db_scrubbed.sql`
 * `bin/rails create_developer_account` # creates user: `example@example.com` with password `example`
-
-
-## Postgres in Docker (optional)
-
-_Warning_: None of us have used Docker since this was originally setup. We cannot vouch for the below steps at this point. If you want to update the instructions, please do.
-
-If you want to run postgres in a container and use your local filesystem for running Rails, you can use the postgres only compose file.
-* Run `docker-compose -f docker-compose.postgres.yml up -d`
-* If first time running, run `bin/rake db:create db:migrate` to populate the postgres container.
-* Bring down containers with `docker-compose -f docker-compose.postgres.yml down`
-  * By default, the database will keep its state as a [docker volume](https://docs.docker.com/storage/volumes/). If you want to start fresh, run `docker-compose -f docker-compose.postgres.yml down -v` to destroy the volume.
