@@ -18,7 +18,7 @@
   - if s[:top_cities].any?
     %p.machine_summary_row
       %span.bold Most found in:
-      = safe_join(s[:top_cities].map { |city, state, country, count| link_to("#{city}, #{state.presence || country} (#{count})", state.present? ? map_path(by_city_name: city, by_state_name: state, **machine_filter) : map_path(by_city_no_state: city, by_country: country, **machine_filter)) }, ' · ')
+      = safe_join(s[:top_cities].map { |city, state, country, count| link_to("#{city}, #{state.presence || country} (#{count})", "#{map_path}?#{URI.encode_www_form(state.present? ? { by_city_name: city, by_state_name: state, **machine_filter } : { by_city_no_state: city, by_country: country, **machine_filter })}") }, ' · ')
   - if (added = s[:last_added])
     %p.machine_summary_row
       %span.bold Last added:
