@@ -1028,6 +1028,18 @@ $(document).on('click', '.copy_icon', function () {
   });
 });
 
+$(document).on('click', '.machine_copy_icon[data-location-id]', function () {
+  var icon = $(this);
+  var machines = $('#show_machines_location_' + icon.attr('data-location-id') + ' .machine_name').map(function () {
+    return $(this).find('.machine_page_link').text().trim() + $(this).find('.machine_year_man').text();
+  }).get();
+  var header = [icon.attr('data-name'), icon.attr('data-address'), icon.attr('data-permalink')].filter(Boolean);
+  var lines = header.concat('', machines);
+  navigator.clipboard.writeText(lines.join('\n')).then(function () {
+    show_ajax_message('Machine list copied!', 'notice');
+  });
+});
+
 $(document).on('click', '.lb-delete-btn', function () {
   var lpxId = $(this).data('lpx-id');
   if (confirm('Remove this photo?')) {

@@ -39,9 +39,11 @@
             %div.black.font18.center.lmx_count= pluralize(lmxs.size, ' machine')
             - if lmxs.size > 1
               = image_tag('icons/dice-multiple-outline.svg', alt: '', class: 'random_machine_icon')
-          - if lmxs.size > 1
+          - if lmxs.size.positive?
             %div.lmx_sort_container
-              = image_tag('icons/sort-variant.svg', alt: '', class: 'machine_sort_icon')
+              = image_tag('icons/content-copy.svg', alt: '', class: 'machine_copy_icon')
+              - if lmxs.size > 1
+                = image_tag('icons/sort-variant.svg', alt: '', class: 'machine_sort_icon')
           - else
             %div.lmx_count_spacer
         %div#location_summary_machines.show_machines_location

@@ -4,9 +4,11 @@
 		= render :partial => 'locations/render_machines_count', :locals => {:location => location}
 	- if location.machines.count > 1
 		=image_tag('icons/dice-multiple-outline.svg', :alt => 'Pick a random machine', :class => 'random_machine_icon', :id => "random_machine_icon_#{location.id}")
-- if location.machines.count > 1
+- if location.machines.count.positive?
 	%div.lmx_sort_container
-		=image_tag('icons/sort-variant.svg', :alt => 'Sort machines', :class => 'machine_sort_icon', :id => "machine_sort_icon_#{location.id}")
+		=image_tag('icons/content-copy.svg', :alt => 'Copy machine list', :title => 'Copy machine list', :class => 'machine_copy_icon', :data => {:location_id => location.id, :name => location.name, :address => location.full_street_address, :permalink => map_url(by_location_id: location.id, protocol: 'https')})
+		- if location.machines.count > 1
+			=image_tag('icons/sort-variant.svg', :alt => 'Sort machines', :class => 'machine_sort_icon', :id => "machine_sort_icon_#{location.id}")
 - else
 	%div.lmx_count_spacer
 - if location.machines.count.zero?
