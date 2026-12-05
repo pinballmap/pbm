@@ -33,7 +33,7 @@ describe PagesController, type: :controller do
 
       get 'sitemap'
 
-      expect(response.body).to match(%r{<loc>https://test.host/map\?by_machine_id=#{pro.id}</loc>\s*<lastmod>#{Date.today.iso8601}</lastmod>})
+      expect(response.body).to match(%r{<loc>https://test.host/map\?by_machine_id=#{pro.id}</loc>\s*<lastmod>#{Time.zone.today.iso8601}</lastmod>})
       expect(response.body).not_to include("by_machine_id=#{premium.id}<")
       expect(response.body).not_to include("by_machine_id=#{unused.id}<")
     end
@@ -48,7 +48,7 @@ describe PagesController, type: :controller do
 
       get 'sitemap'
 
-      expect(response.body).to match(%r{<loc>https://test.host/map\?by_machine_single_id=#{premium.id}</loc>\s*<lastmod>#{Date.today.iso8601}</lastmod>})
+      expect(response.body).to match(%r{<loc>https://test.host/map\?by_machine_single_id=#{premium.id}</loc>\s*<lastmod>#{Time.zone.today.iso8601}</lastmod>})
       expect(response.body).not_to include("by_machine_single_id=#{pro.id}<")
       expect(response.body).not_to include("by_machine_single_id=#{solo.id}<")
       expect(response.body).to include("<loc>https://test.host/map?by_machine_id=#{solo.id}</loc>")
