@@ -45,7 +45,7 @@ group :production, :development, :staging do
 end
 
 group :test do
-  gem "capybara"
+  gem "capybara", github: "teamcapybara/capybara", ref: "2171fc3"
   gem "factory_bot_rails"
   gem "rails-controller-testing"
   gem "rspec-rails"
