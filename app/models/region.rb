@@ -282,6 +282,10 @@ class Region < ApplicationRecord
 
       location_metadata_count: UserSubmission.where(deleted_at: nil).where("created_at is not null and created_at > ? and created_at < ? and submission_type = ?", start_of_week, end_of_week, UserSubmission::LOCATION_METADATA_TYPE).count,
 
+      locations_confirmed_count: UserSubmission.where(deleted_at: nil).where("created_at is not null and created_at > ? and created_at < ? and submission_type = ?", start_of_week, end_of_week, UserSubmission::CONFIRM_LOCATION_TYPE).count,
+
+      ic_toggles_count: UserSubmission.where(deleted_at: nil).where("created_at is not null and created_at > ? and created_at < ? and submission_type = ?", start_of_week, end_of_week, UserSubmission::IC_TOGGLE_TYPE).count,
+
       user_submissions_count: UserSubmission.where(deleted_at: nil).where("created_at is not null and created_at > ? and created_at < ?", start_of_week, end_of_week).count,
 
       new_users_count: User.where("created_at is not null and created_at > ? and created_at < ?", start_of_week, end_of_week).count
@@ -323,6 +327,10 @@ class Region < ApplicationRecord
       scores_added_count: UserSubmission.where(deleted_at: nil).where("created_at is not null and created_at > ? and created_at < ? and submission_type = ? and region_id = ?", start_of_week, end_of_week, UserSubmission::NEW_SCORE_TYPE, self).count,
 
       location_metadata_count: UserSubmission.where(deleted_at: nil).where("created_at is not null and created_at > ? and created_at < ? and submission_type = ? and region_id = ?", start_of_week, end_of_week, UserSubmission::LOCATION_METADATA_TYPE, self).count,
+
+      locations_confirmed_count: UserSubmission.where(deleted_at: nil).where("created_at is not null and created_at > ? and created_at < ? and submission_type = ? and region_id = ?", start_of_week, end_of_week, UserSubmission::CONFIRM_LOCATION_TYPE, self).count,
+
+      ic_toggles_count: UserSubmission.where(deleted_at: nil).where("created_at is not null and created_at > ? and created_at < ? and submission_type = ? and region_id = ?", start_of_week, end_of_week, UserSubmission::IC_TOGGLE_TYPE, self).count,
 
       user_submissions_count: UserSubmission.where(deleted_at: nil).where("created_at is not null and created_at > ? and created_at < ? and region_id = ?", start_of_week, end_of_week, self).count
     }

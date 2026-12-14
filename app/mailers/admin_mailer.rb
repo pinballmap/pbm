@@ -16,6 +16,8 @@ class AdminMailer < ApplicationMailer
     @scores_deleted_count = params[:scores_deleted_count]
     @machine_comments_deleted_count = params[:machine_comments_deleted_count]
     @location_metadata_count = params[:location_metadata_count]
+    @locations_confirmed_count = params[:locations_confirmed_count]
+    @ic_toggles_count = params[:ic_toggles_count]
     @user_submissions_count = params[:user_submissions_count]
     @new_users_count = params[:new_users_count]
 
@@ -39,6 +41,8 @@ class AdminMailer < ApplicationMailer
     @pictures_removed_count = params[:pictures_removed_count]
     @scores_added_count = params[:scores_added_count]
     @location_metadata_count = params[:location_metadata_count]
+    @locations_confirmed_count = params[:locations_confirmed_count]
+    @ic_toggles_count = params[:ic_toggles_count]
     @user_submissions_count = params[:user_submissions_count]
 
     mail(to: params[:email_to], subject: params[:email_subject])

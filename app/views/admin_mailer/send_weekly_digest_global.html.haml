@@ -40,6 +40,10 @@
       %br
       #{pluralize(@location_metadata_count, "location metadata")} updated
       %br
+      #{pluralize(@locations_confirmed_count, "location")} confirmed
+      %br
+      #{pluralize(@ic_toggles_count, "Insider Connected toggle")}
+      %br
       #{pluralize(number_with_precision(@user_submissions_count, precision: 0, delimiter: ","), "user submission")} total
       %br
       #{pluralize(@new_users_count, "new user")} joined
