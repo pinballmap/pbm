@@ -20,9 +20,9 @@ unless Rails.env.test?
     end
   end
 
-  Rack::Attack.blocklist("fail2ban pentesters") do |req|
+  Rack::Attack.blocklist("fail2ban botnet") do |req|
     Rack::Attack::Fail2Ban.filter(
-      "pentesters-#{req.ip}",
+      "botnet-#{req.ip}",
       maxretry: 1,
       findtime: 10.minutes,
       bantime: 3.hours
