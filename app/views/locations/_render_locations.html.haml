@@ -5,6 +5,7 @@
     - else
       %button#sort_toggle_btn{onclick: "toggleSort();"} Sort by: # of machines
 - life_list_machine_ids = @locations.present? ? user_life_list_machine_ids : Set.new
+- faved_location_ids = user_signed_in? && @locations.present? ? current_user.user_fave_locations.where(location_id: @locations.map(&:id)).pluck(:location_id).to_set : Set.new
 - @locations.each do |l|
   %div.search_result[l]
     - if (@locations_size == 1 && @results_init == true)
@@ -14,7 +15,14 @@
       %div
         %div.sub_nav_location[l, :show_location_detail]{:onclick => "showLocationDetail(#{l.id});"}
           %div.name.bold.font22
-            = l.name
+            %span.card_location_name= l.name
+            %div.card_fave.fave_pill{onclick: "event.stopPropagation();"}
+              = render partial: 'locations/fave_count', locals: { l: l }
+              - if user_signed_in?
+                = image_tag(faved_location_ids.include?(l.id) ? 'icons/heart-filled.svg' : 'icons/heart-outline.svg', alt: 'fave this location', class: 'fave_location', data: { fave_location_id: l.id }, onclick: "toggleFaveLocation(#{current_user.id}, #{l.id});")
+              - else
+                = link_to new_user_session_path, class: 'no_underline' do
+                  = image_tag('icons/heart-outline.svg', alt: 'fave this location', class: 'fave_location')
           %div.address
             %span.address_name[l, :location_summary] #{[l.street, l.city, l.state, foreign_country_name(l.country)].compact_blank.join(', ')}
           %div.machine_names

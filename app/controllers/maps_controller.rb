@@ -113,7 +113,7 @@ class MapsController < ApplicationController
       @pagy, @locations = pagy(apply_scopes(Location).near([ @nearby_lat, @nearby_lon ], @near_distance).includes(:location_type, :machines))
     else
       # No path: option; this action needs map_location_data's geocoding
-      @pagy, @locations = pagy(apply_scopes(Location.near([ @nearby_lat, @nearby_lon ], @near_distance, select: "locations.id, locations.lat, locations.lon, locations.name, locations.location_type_id, locations.street, locations.city, locations.state, locations.zip, locations.country, locations.machine_count, locations.all_ages, locations.payment_type")).includes(:location_type, :machines), limit: 50)
+      @pagy, @locations = pagy(apply_scopes(Location.near([ @nearby_lat, @nearby_lon ], @near_distance, select: "locations.id, locations.lat, locations.lon, locations.name, locations.location_type_id, locations.street, locations.city, locations.state, locations.zip, locations.country, locations.machine_count, locations.all_ages, locations.payment_type, locations.fave_count")).includes(:location_type, :machines), limit: 50)
     end
 
     if @results_init == true
@@ -149,7 +149,7 @@ class MapsController < ApplicationController
     elsif @locations_size == 1 && @results_init == true
       @pagy, @locations = pagy(apply_scopes(Location).where([ "region_id = ?", @region_id ]).includes(:location_type, :machines))
     else
-      @pagy, @locations = pagy(apply_scopes(Location).where([ "region_id = ?", @region_id ]).where(city_condition).where(zone_condition).select([ "id", "lat", "lon", "name", "location_type_id", "street", "city", "state", "zip", "country", "machine_count", "all_ages", "payment_type" ]).order(sort_order).includes(:location_type, :machines), limit: 50, path: "/region_location_load")
+      @pagy, @locations = pagy(apply_scopes(Location).where([ "region_id = ?", @region_id ]).where(city_condition).where(zone_condition).select([ "id", "lat", "lon", "name", "location_type_id", "street", "city", "state", "zip", "country", "machine_count", "all_ages", "payment_type", "fave_count" ]).order(sort_order).includes(:location_type, :machines), limit: 50, path: "/region_location_load")
     end
 
     if @results_init == true
@@ -272,7 +272,7 @@ class MapsController < ApplicationController
       @pagy, @locations = pagy(base_scope.distinct.includes(:location_type, :machines))
     else
       # No path: option; this action needs map_location_data's fuzzy matches
-      @pagy, @locations = pagy(base_scope.select([ "id", "lat", "lon", "name", "location_type_id", "street", "city", "state", "zip", "country", "machine_count", "all_ages", "payment_type" ]).distinct.order(sort_order).includes(:location_type, :machines), limit: 50)
+      @pagy, @locations = pagy(base_scope.select([ "id", "lat", "lon", "name", "location_type_id", "street", "city", "state", "zip", "country", "machine_count", "all_ages", "payment_type", "fave_count" ]).distinct.order(sort_order).includes(:location_type, :machines), limit: 50)
     end
 
     if @results_init == true
@@ -303,7 +303,7 @@ class MapsController < ApplicationController
     elsif @locations_size == 1 && @results_init == true
       @pagy, @locations = pagy(Location.where(operator_id: params[:by_operator_id]).includes(:location_type, :machines))
     else
-      @pagy, @locations = pagy(Location.where(operator_id: params[:by_operator_id]).select([ "id", "lat", "lon", "name", "location_type_id", "street", "city", "state", "zip", "country", "machine_count", "all_ages", "payment_type" ]).order(sort_order).includes(:location_type, :machines).limit(100))
+      @pagy, @locations = pagy(Location.where(operator_id: params[:by_operator_id]).select([ "id", "lat", "lon", "name", "location_type_id", "street", "city", "state", "zip", "country", "machine_count", "all_ages", "payment_type", "fave_count" ]).order(sort_order).includes(:location_type, :machines).limit(100))
     end
 
     if @results_init == true
@@ -421,7 +421,7 @@ class MapsController < ApplicationController
     elsif @locations_size == 1 && @results_init == true
       @pagy, @locations = pagy(apply_scopes(Location).within_bounding_box(@bounds).includes(:location_type, :machines))
     else
-      @pagy, @locations = pagy(apply_scopes(Location).within_bounding_box(@bounds).select([ "id", "lat", "lon", "name", "location_type_id", "street", "city", "state", "zip", "country", "machine_count", "all_ages", "payment_type" ]).order(sort_order).includes(:location_type, :machines), limit: 50, path: "/get_bounds_load")
+      @pagy, @locations = pagy(apply_scopes(Location).within_bounding_box(@bounds).select([ "id", "lat", "lon", "name", "location_type_id", "street", "city", "state", "zip", "country", "machine_count", "all_ages", "payment_type", "fave_count" ]).order(sort_order).includes(:location_type, :machines), limit: 50, path: "/get_bounds_load")
     end
   end
 

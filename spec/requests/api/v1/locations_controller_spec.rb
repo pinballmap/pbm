@@ -1074,6 +1074,19 @@ describe Api::V1::LocationsController, type: :request do
       expect(response.body).to_not include('Free Play')
     end
 
+    it 'includes fave_count at no_details=1 but excludes it at no_details=2' do
+      location = FactoryBot.create(:location, name: 'Close_1', region: @region, lat: 45.526112069408704, lon: -122.60884314086321)
+      FactoryBot.create(:user_fave_location, location: location)
+
+      get '/api/v1/locations/within_bounding_box.json', params: { swlat: 45.478363717877436, swlon: -122.64672405963799, nelat: 45.54521396088108, nelon: -122.56878059990427, no_details: 1 }
+
+      expect(JSON.parse(response.body)['locations'][0]['fave_count']).to eq(1)
+
+      get '/api/v1/locations/within_bounding_box.json', params: { swlat: 45.478363717877436, swlon: -122.64672405963799, nelat: 45.54521396088108, nelon: -122.56878059990427, no_details: 2 }
+
+      expect(JSON.parse(response.body)['locations'][0]).not_to have_key('fave_count')
+    end
+
     it 'respects by_all_ages and by_payment_type filters' do
       yes_location = FactoryBot.create(:location, name: 'Close_Yes', region: @region, lat: 45.526112069408704, lon: -122.60884314086321, all_ages: 'Yes')
       blank_location = FactoryBot.create(:location, name: 'Close_Blank', region: @region, lat: 45.53007190362438, lon: -122.60795065851514)
@@ -1198,6 +1211,20 @@ describe Api::V1::LocationsController, type: :request do
       expect(locations[0]['name']).to eq('B_Location')
       expect(locations[1]['name']).to eq('C_Location')
       expect(locations[2]['name']).to eq('A_Location')
+
+      location_01.update_columns(fave_count: 2, date_last_updated: nil)
+      location_02.update_columns(fave_count: 5, date_last_updated: Date.new(2026, 1, 1))
+      location_03.update_columns(fave_count: 2, date_last_updated: Date.new(2026, 1, 1))
+
+      get '/api/v1/locations/within_bounding_box.json', params: { swlat: 45.478363717877436, swlon: -122.64672405963799, nelat: 45.54521396088108, nelon: -122.56878059990427, order_by: 'fave_count' }
+
+      locations = JSON.parse(response.body)['locations']
+      expect(locations.map { |l| l['name'] }).to eq(%w[B_Location A_Location C_Location])
+
+      get '/api/v1/locations/within_bounding_box.json', params: { swlat: 45.478363717877436, swlon: -122.64672405963799, nelat: 45.54521396088108, nelon: -122.56878059990427, order_by: 'date_last_updated' }
+
+      locations = JSON.parse(response.body)['locations']
+      expect(locations.map { |l| l['name'] }).to eq(%w[B_Location C_Location A_Location])
     end
 
     it 'includes a distance field when order_by=distance and user_lat and user_lon and limit and no_details=1 are present' do
@@ -1382,6 +1409,15 @@ describe Api::V1::LocationsController, type: :request do
       expect(response.body).to include('2000')
       expect(response.body).to include('Magician')
       expect(response.body).to include('Administrator')
+    end
+
+    it 'includes fave_count with no_details=1, no_details=2 and metadata_only' do
+      FactoryBot.create_list(:user_fave_location, 2, location: @location)
+
+      [ { no_details: 1 }, { no_details: 2 }, { metadata_only: 1 } ].each do |params|
+        get "/api/v1/locations/#{@location.id}.json", params: params
+        expect(JSON.parse(response.body)['fave_count']).to eq(2)
+      end
     end
 
     it 'includes country with no_details=1 and no_details=2' do

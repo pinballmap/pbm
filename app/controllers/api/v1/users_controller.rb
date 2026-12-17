@@ -15,7 +15,7 @@ module Api
       rate_limit to: 10, within: 1.minute, by: :api_token_rate_limit_key, only: [ :forgot_password, :resend_confirmation, :auth_details, :destroy, :signup, :update_password, :update_email ], name: "api_users_auth_actions"
 
       api :GET, "/api/v1/users/:id/list_fave_locations.json", "Fetch list of favorite locations"
-      description "Fetch list of favorite locations"
+      description "Fetch list of favorite locations. Each location includes fave_count, the number of users who have saved it."
       param :id, Integer, desc: "ID of user", required: true
       formats [ "json" ]
       def list_fave_locations
@@ -40,7 +40,7 @@ module Api
       end
 
       api :POST, "/api/v1/users/:id/add_fave_location.json", "Adds a location to your fave list"
-      description "Adds a location to your fave list"
+      description "Adds a location to your fave list. On success, the response includes the location's updated fave_count."
       param :id, Integer, desc: "ID of user", required: true
       param :location_id, Integer, desc: "ID of location to add", required: true
       formats [ "json" ]
@@ -58,15 +58,20 @@ module Api
           return
         end
 
-        UserFaveLocation.create(user: user, location: location)
+        begin
+          UserFaveLocation.create(user: user, location: location)
+        rescue ActiveRecord::RecordNotUnique
+          return_response("This location is already saved as a fave.", "errors")
+          return
+        end
 
-        return_response("Successfully added fave", "success")
+        render json: { success: "Successfully added fave", fave_count: location.reload.fave_count }
       rescue ActiveRecord::RecordNotFound
         return_response("Unknown asset", "errors")
       end
 
       api :POST, "/api/v1/users/:id/remove_fave_location.json", "Removes a location from your fave list"
-      description "Removes a location from your fave list"
+      description "Removes a location from your fave list. On success, the response includes the location's updated fave_count."
       param :id, Integer, desc: "ID of user", required: true
       param :location_id, Integer, desc: "ID of location to remove", required: true
       formats [ "json" ]
@@ -81,7 +86,7 @@ module Api
 
         UserFaveLocation.where(user: user, location: location).destroy_all
 
-        return_response("Successfully removed fave", "success")
+        render json: { success: "Successfully removed fave", fave_count: location.reload.fave_count }
       rescue ActiveRecord::RecordNotFound
         return_response("Unknown asset", "errors")
       end

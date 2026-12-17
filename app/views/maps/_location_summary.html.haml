@@ -11,11 +11,13 @@
         %div.location_name_container
           %h1.bold.font22.location_name= l.name
           %div.location_tools
-            - if user_signed_in?
-              = image_tag(l.user_fave?(current_user.id) ? 'icons/heart-filled.svg' : 'icons/heart-empty.svg', alt: 'fave this location', class: 'fave_location')
-            - else
-              = link_to new_user_session_path, class: "no_underline" do
-                = image_tag('icons/heart-empty.svg', alt: 'fave this location', class: 'fave_location')
+            %span.fave_pill
+              = render partial: 'locations/fave_count', locals: { l: l }
+              - if user_signed_in?
+                = image_tag(l.user_fave?(current_user.id) ? 'icons/heart-filled.svg' : 'icons/heart-outline.svg', alt: 'fave this location', class: 'fave_location')
+              - else
+                = link_to new_user_session_path, class: "no_underline" do
+                  = image_tag('icons/heart-outline.svg', alt: 'fave this location', class: 'fave_location')
             = link_to image_tag('icons/link-variant.svg', alt: 'Link to this location'), map_path(by_location_id: l.id), class: 'permalink'
         %div.m_10
           = render partial: 'locations/render_update_metadata', locals: { l: l }

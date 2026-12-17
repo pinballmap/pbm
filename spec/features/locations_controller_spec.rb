@@ -38,27 +38,47 @@ describe LocationsController do
       login(user)
 
       location = FactoryBot.create(:location, region: @region, name: 'Cleo')
+      FactoryBot.create(:user_fave_location, location: location)
 
       visit "/#{@region.name}/?by_location_id=" + location.id.to_s
 
-      expect(page).to have_selector("#fave_location_img_#{location.id}")
-
-      expect(UserFaveLocation.where(location: location, user: user).size).to eq(0)
-      expect(page.find("#fave_location_img_#{location.id}")['src']).to have_content('heart-empty')
+      expect(page).to have_selector("#fave_location_img_#{location.id}[src*='heart-outline']")
+      expect(page).to have_selector(".location_tools .fave_count", exact_text: '1')
 
       find("#fave_location_img_#{location.id}").click
 
-      sleep 1
-
+      expect(page).to have_selector("#fave_location_img_#{location.id}[src*='heart-filled']")
+      expect(page).to have_selector(".location_tools .fave_count", exact_text: '2')
       expect(UserFaveLocation.where(location: location, user: user).size).to eq(1)
-      expect(page.find("#fave_location_img_#{location.id}")['src']).to have_content('heart-filled')
 
       find("#fave_location_img_#{location.id}").click
 
-      sleep 1
-
+      expect(page).to have_selector("#fave_location_img_#{location.id}[src*='heart-outline']")
+      expect(page).to have_selector(".location_tools .fave_count", exact_text: '1')
       expect(UserFaveLocation.where(location: location, user: user).size).to eq(0)
-      expect(page.find("#fave_location_img_#{location.id}")['src']).to have_content('heart-empty')
+    end
+
+    it 'toggles from a location card without opening the location' do
+      user = FactoryBot.create(:user)
+      login(user)
+
+      location = FactoryBot.create(:location, region: @region, name: 'Cleo')
+      FactoryBot.create(:location, region: @region, name: 'Sass')
+
+      visit "/#{@region.name}"
+      find('#location_search_button').click
+
+      card_heart = "#show_location_detail_location_#{location.id} img.fave_location"
+      expect(page).to have_selector("#{card_heart}[src*='heart-outline']")
+      expect(page).to have_selector("#show_location_detail_location_#{location.id} .fave_count:empty", visible: :all)
+
+      find(card_heart).click
+
+      expect(page).to have_selector("#{card_heart}[src*='heart-filled']")
+      expect(page).to have_selector("#show_location_detail_location_#{location.id} .fave_count", exact_text: '1')
+      expect(page).to have_selector("#show_location_detail_location_#{location.id}")
+      expect(page).not_to have_selector('#location_detail', visible: true)
+      expect(UserFaveLocation.where(location: location, user: user).size).to eq(1)
     end
   end
 

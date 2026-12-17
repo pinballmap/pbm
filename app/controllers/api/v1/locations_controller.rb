@@ -226,7 +226,7 @@ module Api
       end
 
       api :GET, "/api/v1/locations/within_bounding_box(.:format)", "Returns locations within transmitted bounding box"
-      description "This sends locations within the sw_corner and ne_corner bounding box. It includes a list of machines at the location. If the bounding box diagonal exceeds #{MAX_BBOX_DIAGONAL_MILES_FOR_UNLIMITED_RESULTS} miles and no limit param and no_details != 2 is sent, results are capped at #{FORCED_LIMIT_FOR_OVERSIZED_BBOX} and pagination metadata is included in the response."
+      description "This sends locations within the sw_corner and ne_corner bounding box. It includes a list of machines at the location. If the bounding box diagonal exceeds #{MAX_BBOX_DIAGONAL_MILES_FOR_UNLIMITED_RESULTS} miles and no limit param and no_details != 2 is sent, results are capped at #{FORCED_LIMIT_FOR_OVERSIZED_BBOX} and pagination metadata is included in the response. Each location includes fave_count, the number of users who have saved it."
       param :swlat, String, "SW_Latitude", required: true
       param :swlon, String, "SW_Longitude", required: true
       param :nelat, String, "NE_Latitude", required: true
@@ -254,14 +254,15 @@ module Api
       param :by_all_ages, String, desc: "Send only all ages locations. Locations tagged 'Yes' or 'At Times' are both included. 'No' for not all ages.", required: false
       param :by_payment_type, String, desc: "Send only free play locations. Accepted values are 'Free Play' and 'No' (meaning not Free Play).", required: false
       param :limit, Integer, desc: "Limit results to a quantity and include pagination metadata in response", required: false
-      param :order_by, String, desc: "Order results descending by a field in the locations scope. Allowed fields are updated_at, name, machine_count, distance. Otherwise, sorts by location ID. Using distance requires user_lat and user_lon params"
+      param :order_by, String, desc: "Order results descending by a field in the locations scope. Allowed fields are date_last_updated, updated_at, name, machine_count, fave_count, distance. Ties are broken by name. Otherwise, sorts by location ID. Using distance requires user_lat and user_lon params"
       param :machines_only, Integer, desc: "When set to '1', returns only a flat list of unique machine_ids found across all matching locations. No location data is included.", required: false
       formats %w[json geojson]
       def within_bounding_box
-        if params[:order_by].present? and [ "updated_at", "machine_count" ].include? params[:order_by].downcase
-          order_by = "locations.#{params[:order_by]} desc"
-        elsif params[:order_by].present? and [ "name" ].include? params[:order_by].downcase
-          order_by = "locations.#{params[:order_by]} asc"
+        order_field = params[:order_by].to_s.downcase
+        if %w[updated_at date_last_updated machine_count fave_count].include?(order_field)
+          order_by = "locations.#{order_field} desc nulls last, locations.name asc, locations.id asc"
+        elsif order_field == "name"
+          order_by = "locations.name asc"
         else
           order_by = "locations.id desc"
         end
@@ -270,7 +271,7 @@ module Api
           except = %i[last_updated_by_user_id description region_id zone_id website phone ic_active is_stern_army date_last_updated created_at users_count user_submissions_count place_id]
           includes = %i[machine_names_first machine_ids num_machines]
         elsif params[:no_details] == "2"
-          except = %i[street city state zip country updated_at location_type_id operator_id country last_updated_by_user_id description region_id zone_id website phone ic_active is_stern_army date_last_updated created_at users_count user_submissions_count place_id all_ages payment_type]
+          except = %i[street city state zip country updated_at location_type_id operator_id country last_updated_by_user_id description region_id zone_id website phone ic_active is_stern_army date_last_updated created_at users_count user_submissions_count place_id all_ages payment_type fave_count]
           includes = []
         else
           except = []
@@ -415,6 +416,7 @@ module Api
       end
 
       api :GET, "/api/v1/locations/:id.json", "Display the details of this location"
+      description "Includes fave_count, the number of users who have saved this location."
       param :id, Integer, desc: "ID of location", required: true
       param :no_details, Integer, desc: "Omit lmx/condition data from pull. When no_details=1 and user_id is included, each lmx includes an in_life_list boolean; no_details=2 includes the first 5 machines and a count of machine - optimized for when you click a map marker on the app and it displays in the bottom sheet", required: false
       param :metadata_only, Integer, desc: "Omit entire lmx list from pull - optimized for the app in order to refetch a small subset of location data after a particular update", required: false

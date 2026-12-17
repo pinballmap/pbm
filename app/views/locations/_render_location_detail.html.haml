@@ -3,15 +3,17 @@
 		%h1.bold.font22.location_name
 			=l.name
 		%div.location_tools.pointer
-			- if !user_signed_in?
-				=link_to new_user_session_path, :class => "no_underline" do
-					=image_tag( 'icons/heart-empty.svg', :alt => 'fave this location', :class => 'fave_location')
+			%span.fave_pill
+				= render :partial => 'locations/fave_count', :locals => {:l => l}
+				- if !user_signed_in?
+					=link_to new_user_session_path, :class => "no_underline" do
+						=image_tag( 'icons/heart-outline.svg', :alt => 'fave this location', :class => 'fave_location')
+						%span.fave_location_tooltip
+							Favorite This Location
+				- else
+					=image_tag( l.user_fave?(current_user.id) ? 'icons/heart-filled.svg' : 'icons/heart-outline.svg', :alt => 'fave this location', :id => "fave_location_img_#{l.id}", :class => 'fave_location', :data => {:fave_location_id => l.id}, :onclick => "toggleFaveLocation(#{current_user.id}, #{l.id});")
 					%span.fave_location_tooltip
 						Favorite This Location
-			- else
-				=image_tag( l.user_fave?(current_user.id) ? 'icons/heart-filled.svg' : 'icons/heart-empty.svg', :alt => 'fave this location', :id => "fave_location_img_#{l.id}", :class => 'fave_location')
-				%span.fave_location_tooltip
-					Favorite This Location
 			=link_to image_tag( 'icons/link-variant.svg', :alt => 'Link to this location' ), (@region ? "/#{l.region.name.downcase}/?by_location_id=#{l.id}" : map_path(by_location_id: l.id)), :id => l.id, :class => 'permalink'
 			%span.permalink_tooltip
 				Location Permalink
@@ -80,22 +82,6 @@
 	$(function () {
 		$(document).off('click', '#location_detail_location_#{l.id} .meta_image').on('click', '#location_detail_location_#{l.id} .meta_image', function () {
 			showMetadataEditModal(#{l.id});
-		});
-		$("#fave_location_img_#{l.id}").click(function() {
-			$.post('/users/#{current_user ? current_user.id : 'null'}/toggle_fave_location.json', {location_id: #{l.id}}, function(data) {
-				var isFaved = $("#fave_location_img_#{l.id}").attr('src') === '#{asset_path('icons/heart-filled.svg')}';
-				$("#fave_location_img_#{l.id}").attr('src', isFaved ? '#{asset_path('icons/heart-empty.svg')}' : '#{asset_path('icons/heart-filled.svg')}');
-				if (isFaved) {
-					favedLocationIds = favedLocationIds.filter(function(id) { return id !== #{l.id}; });
-				} else {
-					favedLocationIds.push(#{l.id});
-				}
-				if (typeof locations_geojson !== 'undefined' && typeof map !== 'undefined' && map.getSource('point')) {
-					var feature = locations_geojson.find(function(f) { return f.id === #{l.id}; });
-					if (feature) { feature.properties.is_faved = !isFaved; }
-					map.getSource('point').setData({ type: 'FeatureCollection', features: locations_geojson });
-				}
-			});
 		});
 		$('#confirm_location_banner_#{l.id}').click(function () {
 			showConfirmModal('Confirm the lineup at #{j l.name}?', function () {

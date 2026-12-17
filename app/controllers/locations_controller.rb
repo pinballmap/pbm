@@ -133,7 +133,7 @@ class LocationsController < ApplicationController
     elsif @locations_size == 1
       @pagy, @locations = pagy(apply_scopes(Location).near([ @nearby_lat, @nearby_lon ], @near_distance).includes(:location_type, :machines))
     else
-      @pagy, @locations = pagy(apply_scopes(Location.near([ @nearby_lat, @nearby_lon ], @near_distance, select: "locations.id, locations.lat, locations.lon, locations.name, locations.location_type_id, locations.street, locations.city, locations.state, locations.zip, locations.country, locations.machine_count, locations.all_ages, locations.payment_type")).includes(:location_type, :machines), limit: 50)
+      @pagy, @locations = pagy(apply_scopes(Location.near([ @nearby_lat, @nearby_lon ], @near_distance, select: "locations.id, locations.lat, locations.lon, locations.name, locations.location_type_id, locations.street, locations.city, locations.state, locations.zip, locations.country, locations.machine_count, locations.all_ages, locations.payment_type, locations.fave_count")).includes(:location_type, :machines), limit: 50)
     end
   end
 
@@ -147,7 +147,7 @@ class LocationsController < ApplicationController
     elsif @locations_size == 1
       @pagy, @locations = pagy(apply_scopes(Location).distinct.includes(:location_type, :machines))
     else
-      columns = [ "id", "lat", "lon", "name", "location_type_id", "street", "city", "state", "zip", "country", "machine_count", "all_ages", "payment_type" ]
+      columns = [ "id", "lat", "lon", "name", "location_type_id", "street", "city", "state", "zip", "country", "machine_count", "all_ages", "payment_type", "fave_count" ]
       columns << "region_id" if @region.present?
       @pagy, @locations = pagy(apply_scopes(Location).select(columns).distinct.order(sort_order).includes(:location_type, :machines), limit: 50)
     end

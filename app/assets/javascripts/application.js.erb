@@ -198,6 +198,23 @@ function markFavedLocations(features) {
   return features;
 }
 
+function toggleFaveLocation(userId, locationId) {
+  $.post('/users/' + userId + '/toggle_fave_location.json', { location_id: locationId }, function(data) {
+    favedLocationIds = favedLocationIds.filter(function(id) { return id !== locationId; });
+    if (data.faved) favedLocationIds.push(locationId);
+
+    var selector = '[data-fave-location-id="' + locationId + '"]';
+    $('img.fave_location' + selector).attr('src', data.faved ? "<%= asset_path('icons/heart-filled.svg') %>" : "<%= asset_path('icons/heart-outline.svg') %>");
+    $('.fave_count' + selector).text(data.fave_count > 0 ? data.fave_count : '');
+
+    if (typeof locations_geojson !== 'undefined' && typeof map !== 'undefined' && map && map.getSource('point')) {
+      var feature = locations_geojson.find(function(f) { return f.id === locationId; });
+      if (feature) { feature.properties.is_faved = data.faved; }
+      map.getSource('point').setData({ type: 'FeatureCollection', features: locations_geojson });
+    }
+  });
+}
+
 function boundsContain(outer, inner) {
   return !!outer && outer.contains(inner.getSouthWest()) && outer.contains(inner.getNorthEast());
 }

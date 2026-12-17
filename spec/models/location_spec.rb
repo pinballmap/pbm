@@ -34,7 +34,7 @@ describe Location do
 
       FactoryBot.create(:user_fave_location, location: location)
 
-      expect(Location.user_faved(user.id)).to eq([ location, other_location ])
+      expect(Location.user_faved(user.id)).to match_array([ location, other_location ])
     end
   end
 

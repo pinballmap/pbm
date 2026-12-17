@@ -10,11 +10,18 @@ class UsersController < ApplicationController
     user = current_user
     location = Location.find(params[:location_id])
 
-    if UserFaveLocation.where(user: user, location: location).any?
-      UserFaveLocation.where(user: user, location: location).destroy_all
+    faves = UserFaveLocation.where(user: user, location: location)
+    if faves.exists?
+      faves.destroy_all
     else
-      UserFaveLocation.create(user: user, location: location)
+      begin
+        UserFaveLocation.create(user: user, location: location)
+      rescue ActiveRecord::RecordNotUnique
+        nil
+      end
     end
+
+    render json: { faved: faves.exists?, fave_count: location.reload.fave_count }
   end
 
   def profile

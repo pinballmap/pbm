@@ -238,6 +238,8 @@ describe Api::V1::UsersController, type: :request do
 
       expect(UserFaveLocation.first.user_id).to eq(user.id)
       expect(UserFaveLocation.first.location_id).to eq(new_location.id)
+      expect(JSON.parse(response.body)['fave_count']).to eq(1)
+      expect(new_location.reload.fave_count).to eq(1)
     end
 
     it 'rejects duplicate attempts to add' do
@@ -297,6 +299,8 @@ describe Api::V1::UsersController, type: :request do
       expect(UserFaveLocation.all.count).to eq(1)
       expect(UserFaveLocation.first.user_id).to eq(user.id)
       expect(UserFaveLocation.first.location_id).to eq(456)
+      expect(JSON.parse(response.body)['fave_count']).to eq(0)
+      expect(Location.find(123).fave_count).to eq(0)
     end
 
     it 'does not let you do this for other users' do
@@ -345,6 +349,7 @@ describe Api::V1::UsersController, type: :request do
       expect(json[0]['location']['location_type']['name']).to eq('Test Location Type')
       expect(json[0]['location']['country']).to eq('US')
       expect(json[0]['location']['machines'][0]['name']).to eq('Test Machine Name')
+      expect(json[0]['location']['fave_count']).to eq(1)
       expect(json[1]['location_id']).to eq(456)
     end
 

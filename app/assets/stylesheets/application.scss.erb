@@ -2032,6 +2032,7 @@ img.copy_icon {
 
 .location_tools {
   display: flex;
+  align-items: center;
 }
 
 .location_tools,
@@ -3495,6 +3496,10 @@ input.score {
   width: 195px;
 }
 
+.permalink {
+  height: 26px;
+}
+
 .comment_edited_asterisk,
 .score_edited_asterisk {
   cursor: default;
@@ -3543,8 +3548,58 @@ input.score {
   color: #f5f5ff;
   background-color: var(--grey);
   border-radius: 10px 10px 0 0;
-  padding: 10px 120px 10px 10px;
+  padding: 10px;
   font-family: "Nunito_800ExtraBold", Helvetica, Arial, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card_fave {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: 10px;
+}
+
+.fave_pill {
+  display: inline-flex;
+  align-items: center;
+  height: auto;
+  padding: 2px 6px;
+  margin-right: 8px;
+  background-color: var(--purple);
+  @include radius(999px);
+}
+
+.fave_pill:has(.fave_count:empty) {
+  background-color: transparent;
+}
+
+.card_fave.fave_pill {
+  margin-right: 0;
+}
+
+.fave_pill img.fave_location {
+  height: 26px;
+  display: block;
+}
+
+.fave_pill img.fave_location:active {
+  transform: scale(.8);
+  transition: transform 0.25s ease;
+}
+
+.fave_count {
+  font-size: 15px;
+  line-height: 1;
+  font-family: $Nunito_600SemiBold;
+  color: #250529;
+  margin: 0 3px 0 2px;
+}
+
+.fave_count:empty {
+  display: none;
 }
 
 .show_location_detail_location .address {

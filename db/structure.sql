@@ -528,7 +528,8 @@ CREATE TABLE public.locations (
     user_submissions_count integer DEFAULT 0 NOT NULL,
     place_id character varying,
     all_ages text,
-    payment_type text
+    payment_type text,
+    fave_count integer DEFAULT 0 NOT NULL
 );
 
 
@@ -2802,7 +2803,7 @@ CREATE INDEX index_user_fave_locations_on_location_id ON public.user_fave_locati
 -- Name: index_user_fave_locations_on_user_id_and_location_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_user_fave_locations_on_user_id_and_location_id ON public.user_fave_locations USING btree (user_id, location_id);
+CREATE UNIQUE INDEX index_user_fave_locations_on_user_id_and_location_id ON public.user_fave_locations USING btree (user_id, location_id);
 
 
 --
@@ -3058,6 +3059,7 @@ ALTER TABLE ONLY public.solid_queue_scheduled_executions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261216120000'),
 ('20261114120000'),
 ('20261028130000'),
 ('20261028120000'),
