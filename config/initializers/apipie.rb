@@ -11,6 +11,7 @@ Apipie.configure do |config|
     API use requires a key, which can be requested here: https://pinballmap.com/api_token<br><br>
     Keep your key server-side only. Never embed it in browser JavaScript or other client-side code end users can inspect. If your app has a JS frontend, proxy requests through your own backend.<br><br>
     If you use this data, include attribution.<br><br>
+    Many endpoints return HTTP 200 even when a request fails, with the message in an \"errors\" key in the response body. Always check the body for \"errors\" (or \"error\" on newer endpoints) rather than relying on the status code alone. See llms.txt for details.<br><br>
     If you are making thousands of requests in a short amount of time, you are doing something wrong (there's always a better way) and you might get blocked.<br><br>
     Check https://pinballmap.com/llms.txt for more tips.<br><br>
     If you use this API for something cool, let us know. We like looking at interesting uses of the data.<br><br>
