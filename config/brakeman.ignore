@@ -1,5 +1,29 @@
 {
-  "ignored_warnings": [],
+  "ignored_warnings": [
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "ea40c399fb3aa282db5b3ea4985d9a5ad34543505c90ca97dd9457e4925bed86",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/controllers/maps_controller.rb",
+      "line": 460,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "Arel.sql(\"#{Location.distance_from_sql(@near_origin)}, locations.name\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "MapsController",
+        "method": "sort_order"
+      },
+      "user_input": "Location.distance_from_sql(@near_origin)",
+      "confidence": "High",
+      "cwe_id": [
+        89
+      ],
+      "note": "@near_origin is always two Floats (set_near_origin calls to_f on every value), and Geocoder's distance_from_sql converts them to floats again."
+    }
+  ],
   "updated": "2026-10-07 00:00:00 -0700",
   "brakeman_version": "8.1.0"
 }
