@@ -168,7 +168,7 @@ GEM
       unaccent (~> 0.3)
     country_select (11.0.0)
       countries (> 6.0, < 9.0)
-    crass (1.0.9)
+    crass (1.0.10)
     csv (3.3.7)
     dartsass-sprockets (3.2.1)
       railties (>= 4.0.0)
