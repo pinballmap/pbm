@@ -62,6 +62,7 @@ class MapsController < ApplicationController
       geocode_ip
       if !@nearby_lat.nil?
         @map_init_zoom = 6
+        @ip_located = true
       end
     end
   end
@@ -105,6 +106,7 @@ class MapsController < ApplicationController
 
   def nearby_locations_load
     @results_init = params[:results_init] if params[:results_init].present?
+    @sorted_by_distance = true
     boundsData = nil
 
     if @locations_size == 0 && @results_init == true
@@ -149,7 +151,7 @@ class MapsController < ApplicationController
     elsif @locations_size == 1 && @results_init == true
       @pagy, @locations = pagy(apply_scopes(Location).where([ "region_id = ?", @region_id ]).includes(:location_type, :machines))
     else
-      @pagy, @locations = pagy(apply_scopes(Location).where([ "region_id = ?", @region_id ]).where(city_condition).where(zone_condition).select([ "id", "lat", "lon", "name", "location_type_id", "street", "city", "state", "zip", "country", "machine_count", "all_ages", "payment_type", "fave_count" ]).order(sort_order).includes(:location_type, :machines), limit: 50, path: "/region_location_load")
+      @pagy, @locations = pagy(apply_scopes(Location).where([ "region_id = ?", @region_id ]).where(city_condition).where(zone_condition).select(Location::LIST_COLUMNS).order(sort_order).includes(:location_type, :machines), limit: 50, path: "/region_location_load")
     end
 
     if @results_init == true
@@ -272,7 +274,7 @@ class MapsController < ApplicationController
       @pagy, @locations = pagy(base_scope.distinct.includes(:location_type, :machines))
     else
       # No path: option; this action needs map_location_data's fuzzy matches
-      @pagy, @locations = pagy(base_scope.select([ "id", "lat", "lon", "name", "location_type_id", "street", "city", "state", "zip", "country", "machine_count", "all_ages", "payment_type", "fave_count" ]).distinct.order(sort_order).includes(:location_type, :machines), limit: 50)
+      @pagy, @locations = pagy(base_scope.select(Location::LIST_COLUMNS).distinct.order(sort_order).includes(:location_type, :machines), limit: 50)
     end
 
     if @results_init == true
@@ -303,7 +305,7 @@ class MapsController < ApplicationController
     elsif @locations_size == 1 && @results_init == true
       @pagy, @locations = pagy(Location.where(operator_id: params[:by_operator_id]).includes(:location_type, :machines))
     else
-      @pagy, @locations = pagy(Location.where(operator_id: params[:by_operator_id]).select([ "id", "lat", "lon", "name", "location_type_id", "street", "city", "state", "zip", "country", "machine_count", "all_ages", "payment_type", "fave_count" ]).order(sort_order).includes(:location_type, :machines).limit(100))
+      @pagy, @locations = pagy(Location.where(operator_id: params[:by_operator_id]).select(Location::LIST_COLUMNS).order(sort_order).includes(:location_type, :machines).limit(100))
     end
 
     if @results_init == true
@@ -414,19 +416,51 @@ class MapsController < ApplicationController
     @sort = params[:sort]
     @nearby_lat = params[:nearby_lat].presence
     @nearby_lon = params[:nearby_lon].presence
+    # An IP position can be off by tens of miles: fine for ordering, misleading as a distance
+    @hide_distance = params[:nearby_source] == "ip"
     @bounds = [ params[:boundsData][:sw][:lat], params[:boundsData][:sw][:lng], params[:boundsData][:ne][:lat], params[:boundsData][:ne][:lng] ]
+    set_near_origin
+    # Distances from the user next to a map-center ordering would look out of order
+    @hide_distance ||= @sort == "near" && @near_basis == "map"
 
     if @locations_size == 0 && @results_init == true
       @locations = []
     elsif @locations_size == 1 && @results_init == true
       @pagy, @locations = pagy(apply_scopes(Location).within_bounding_box(@bounds).includes(:location_type, :machines))
     else
-      @pagy, @locations = pagy(apply_scopes(Location).within_bounding_box(@bounds).select([ "id", "lat", "lon", "name", "location_type_id", "street", "city", "state", "zip", "country", "machine_count", "all_ages", "payment_type", "fave_count" ]).order(sort_order).includes(:location_type, :machines), limit: 50, path: "/get_bounds_load")
+      @pagy, @locations = pagy(apply_scopes(Location).within_bounding_box(@bounds).select(Location::LIST_COLUMNS).order(sort_order).includes(:location_type, :machines), limit: 50, path: "/get_bounds_load")
     end
   end
 
+  # A user position off the map means they're browsing elsewhere
+  def set_near_origin
+    sw_lat, sw_lng, ne_lat, ne_lng = @bounds.map(&:to_f)
+    crosses_antimeridian = sw_lng > ne_lng
+    @near_sortable = true
+
+    if @nearby_lat.present? && @nearby_lon.present?
+      lat = @nearby_lat.to_f
+      lon = @nearby_lon.to_f
+      lon_inside = crosses_antimeridian ? (lon >= sw_lng || lon <= ne_lng) : lon.between?(sw_lng, ne_lng)
+      if lat.between?(sw_lat, ne_lat) && lon_inside
+        @near_origin = [ lat, lon ]
+        @near_basis = params[:nearby_source] == "ip" ? "ip" : "device"
+        return
+      end
+    end
+
+    center_lng = crosses_antimeridian ? (sw_lng + ne_lng + 360) / 2 : (sw_lng + ne_lng) / 2
+    center_lng -= 360 if center_lng > 180
+    @near_origin = [ (sw_lat + ne_lat) / 2, center_lng ]
+    @near_basis = "map"
+  end
+
   def sort_order
-    params[:sort] == "machine_count" ? "locations.machine_count DESC, locations.name" : "locations.name"
+    if @sort == "near" && @near_origin
+      Arel.sql("#{Location.distance_from_sql(@near_origin)}, locations.name")
+    else
+      Location.list_order(@sort)
+    end
   end
 
   def city_condition

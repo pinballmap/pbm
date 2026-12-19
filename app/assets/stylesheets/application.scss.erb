@@ -1548,8 +1548,7 @@ span.or {
 }
 
 #region_page_body .location_search .search,
-#form .search_other_button input,
-#sort_toggle_btn {
+#form .search_other_button input {
   border: none;
   height: 32px;
   margin: -2px -2px 0 0;
@@ -1572,12 +1571,35 @@ span.or {
   margin: 2px 2px 0 0;
 }
 
-#sort_toggle_btn {
-  float: none;
-}
-
 #sort_controls {
   text-align: right;
+}
+
+#sort_controls .sort_note {
+  font-size: 14px;
+  padding: 0 6px 6px;
+}
+
+.user_location_dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #1a73e8;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 5px rgba(26, 115, 232, 0.25);
+  pointer-events: none;
+}
+
+#location_sort_btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: none;
+  padding: 4px 6px;
+  cursor: pointer;
+  color: inherit;
+  font-family: $Nunito_600SemiBold;
 }
 
 #form .search_field_container input.lookup_search_input {
@@ -2936,8 +2958,7 @@ input.search:active,
 .update_condition_submit:active,
 #add:active,
 .new_location_picture_xref input.submit_picture:active,
-#login .button:active,
-#sort_toggle_btn:hover {
+#login .button:active {
   box-shadow: none;
   -webkit-box-shadow: none;
   transform: translate(1px, 1px);
@@ -2976,7 +2997,6 @@ input.submit_button:hover,
 .cancel_button:hover,
 .add_high_score:hover,
 .new_location_picture_xref input.submit_picture:hover,
-#sort_toggle_btn:hover,
 #login .button:hover {
   box-shadow: 1px 1px 3px var(--shadow);
   -webkit-box-shadow: 1px 1px 3px var(--shadow);

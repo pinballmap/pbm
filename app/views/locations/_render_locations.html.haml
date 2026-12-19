@@ -1,9 +1,16 @@
-- if @locations.size > 1
+- if @locations.size > 1 && !@sorted_by_distance
   #sort_controls
-    - if @sort == 'machine_count'
-      %button#sort_toggle_btn{onclick: "toggleSort();"} Sort by: A-Z
-    - else
-      %button#sort_toggle_btn{onclick: "toggleSort();"} Sort by: # of machines
+    - shown_sort = Location::LIST_SORT_LABELS.key?(@sort.to_s) && (@sort != 'near' || @near_sortable) ? @sort : 'name'
+    %button#location_sort_btn{type: 'button', onclick: "openLocationSortModal();", data: { sort: shown_sort, near: (1 if @near_sortable) }}
+      = image_tag('icons/sort-variant.svg', alt: '', class: 'machine_sort_icon')
+      %span= Location::LIST_SORT_LABELS[shown_sort]
+    - if shown_sort == 'near' && @near_basis == 'ip'
+      .sort_note.italic.darkgrey
+        Sorted by your approximate location.
+        %a{href: '#', onclick: "findClosestLocations(); return false;"} Use Nearby Locations
+        for more accurate results.
+    - elsif shown_sort == 'near' && @near_basis == 'map'
+      .sort_note.italic.darkgrey Sorted by distance from the center of the map.
 - life_list_machine_ids = @locations.present? ? user_life_list_machine_ids : Set.new
 - faved_location_ids = user_signed_in? && @locations.present? ? current_user.user_fave_locations.where(location_id: @locations.map(&:id)).pluck(:location_id).to_set : Set.new
 - @locations.each do |l|
@@ -35,7 +42,7 @@
               plus
               = pluralize(l.machine_count - 5, 'more machine')
           - not_in_list_count = life_list_machine_ids.present? ? l.machines.count { |machine| !life_list_machine_ids.include?(machine.id) } : 0
-          - show_distance = !@nearby_lat.blank?
+          - show_distance = @nearby_lat.present? && !@hide_distance
           - show_location_type = l.location_type.present?
           - if show_distance || show_location_type || not_in_list_count > 0 || l.display_all_ages? || l.display_payment_type?
             %div.location_meta_footer.darkgrey
@@ -81,7 +88,7 @@
     $.ajax({
       url: `${url}`,
       type: 'POST',
-      data: { region_id, boundsData: boundsData, results_init, nearby_lat: nearbySearchActive ? center_lat : undefined, nearby_lon: nearbySearchActive ? center_lon : undefined },
+      data: $.extend({ region_id, boundsData: boundsData, results_init }, listPositionParams()),
       success: function(data) {
         $("#search_results").html(data);
       }

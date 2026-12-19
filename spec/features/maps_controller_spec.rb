@@ -83,6 +83,63 @@ describe MapsController do
       expect(list_html).to include('alt="distance"')
     end
 
+    context 'with sort=near' do
+      # centered on (12, -12): Second Location is nearer the center, Zebra Bar nearer the user
+      let(:city_bounds) { { sw: { lat: 10, lng: -14 }, ne: { lat: 14, lng: -10 } } }
+
+      before(:each) do
+        FactoryBot.create(:location, name: 'Zebra Bar', region: @region, state: 'OR', lat: '11.11', lon: '-11.11')
+      end
+
+      it 'sorts by distance from a device position on the map, with no note' do
+        post get_bounds_path, params: { boundsData: city_bounds, sort: 'near', nearby_lat: '11.1', nearby_lon: '-11.1', nearby_source: 'device' }
+        expect(list_html.index('Zebra Bar')).to be < list_html.index('Second Location')
+        expect(list_html).to include('<span>Near</span>')
+        expect(list_html).to include('data-near="1"')
+        expect(list_html).to include('alt="distance"')
+        expect(list_html).not_to include('sort_note')
+      end
+
+      it 'sorts by an IP position on the map, hiding distances and noting it is approximate' do
+        post get_bounds_path, params: { boundsData: city_bounds, sort: 'near', nearby_lat: '11.1', nearby_lon: '-11.1', nearby_source: 'ip' }
+        expect(list_html.index('Zebra Bar')).to be < list_html.index('Second Location')
+        expect(list_html).not_to include('alt="distance"')
+        expect(list_html).to include('Sorted by your approximate location.')
+        expect(list_html).to include('findClosestLocations()')
+      end
+
+      it 'sorts from the map center when the user position is off the map' do
+        post get_bounds_path, params: { boundsData: city_bounds, sort: 'near', nearby_lat: '45.5', nearby_lon: '-122.6', nearby_source: 'device' }
+        expect(list_html.index('Second Location')).to be < list_html.index('Zebra Bar')
+        expect(list_html).to include('<span>Near</span>')
+        expect(list_html).to include('Sorted by distance from the center of the map.')
+        expect(list_html).not_to include('alt="distance"')
+
+        post get_bounds_path, params: { boundsData: city_bounds, sort: 'name', nearby_lat: '45.5', nearby_lon: '-122.6', nearby_source: 'device' }
+        expect(list_html).to include('alt="distance"')
+      end
+
+      it 'sorts from the map center when there is no user position' do
+        post get_bounds_path, params: { boundsData: city_bounds, sort: 'near' }
+        expect(list_html.index('Second Location')).to be < list_html.index('Zebra Bar')
+        expect(list_html).to include('<span>Near</span>')
+        expect(list_html).to include('data-near="1"')
+        expect(list_html).to include('Sorted by distance from the center of the map.')
+      end
+
+      it 'handles bounds that cross the antimeridian' do
+        FactoryBot.create(:location, name: 'Fiji Bar', region: @region, state: 'OR', lat: '-17.7', lon: '178.0')
+        FactoryBot.create(:location, name: 'Samoa Bar', region: @region, state: 'OR', lat: '-13.8', lon: '-171.8')
+        pacific = { sw: { lat: -25, lng: 170 }, ne: { lat: -5, lng: -165 } }
+
+        post get_bounds_path, params: { boundsData: pacific, sort: 'near', nearby_lat: '-13.8', nearby_lon: '-171.7', nearby_source: 'device' }
+        expect(list_html.index('Samoa Bar')).to be < list_html.index('Fiji Bar')
+
+        post get_bounds_path, params: { boundsData: pacific, sort: 'near', nearby_lat: '-17.7', nearby_lon: '178.1', nearby_source: 'device' }
+        expect(list_html.index('Fiji Bar')).to be < list_html.index('Samoa Bar')
+      end
+    end
+
     it 'does not show distance when nearby_lat/nearby_lon are absent (plain bounds search)' do
       post get_bounds_path, params: { boundsData: bounds_data }
 

@@ -1,0 +1,11 @@
+#location_sort_modal_overlay.activity_filter_modal_overlay{:style => "display: none;", :onclick => "hideLocationSortModal();"}
+#location_sort_modal.activity_filter_modal{:style => "display: none;"}
+	.filter_modal_header
+		%h3 Sort Locations
+		%div.filter_modal_close{:onclick => "hideLocationSortModal();"} X
+	.filter_modal_body
+		.machine_sort_options
+			- Location::LIST_SORT_LABELS.each do |sort, label|
+				%div.machine_sort_btn{:data => {:sort => sort}, :class => ('near_sort_btn' if sort == 'near')}= label
+	.filter_modal_footer
+		%button.cancel_confirm_button{:type => "button", :onclick => "hideLocationSortModal();"} Close

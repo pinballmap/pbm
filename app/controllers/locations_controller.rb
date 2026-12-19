@@ -127,6 +127,7 @@ class LocationsController < ApplicationController
   def nearby_locations_load
     @results_init = true
     @results_init = params[:results_init] if params[:results_init].present?
+    @sorted_by_distance = true
 
     if @locations_size == 0
       @locations = []
@@ -147,8 +148,8 @@ class LocationsController < ApplicationController
     elsif @locations_size == 1
       @pagy, @locations = pagy(apply_scopes(Location).distinct.includes(:location_type, :machines))
     else
-      columns = [ "id", "lat", "lon", "name", "location_type_id", "street", "city", "state", "zip", "country", "machine_count", "all_ages", "payment_type", "fave_count" ]
-      columns << "region_id" if @region.present?
+      columns = Location::LIST_COLUMNS
+      columns += [ "region_id" ] if @region.present?
       @pagy, @locations = pagy(apply_scopes(Location).select(columns).distinct.order(sort_order).includes(:location_type, :machines), limit: 50)
     end
   end
@@ -290,6 +291,6 @@ class LocationsController < ApplicationController
   private
 
   def sort_order
-    params[:sort] == "machine_count" ? "locations.machine_count DESC, locations.name" : "locations.name"
+    Location.list_order(params[:sort])
   end
 end

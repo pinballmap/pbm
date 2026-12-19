@@ -1133,7 +1133,8 @@ describe LocationMachineXrefsController do
       visit "/#{@region.name}"
       page.find('input#location_search_button').click
 
-      expect(page).to_not have_content('Sort by: # of machines')
+      expect(page).to have_css('.location_detail')
+      expect(page).to_not have_css('#location_sort_btn')
     end
 
     it 'searches by city' do
@@ -1312,15 +1313,31 @@ describe LocationMachineXrefsController do
 
       sleep(1)
 
-      page.find('#sort_toggle_btn').click
+      page.find('#location_sort_btn').click
+      page.find('#location_sort_modal .machine_sort_btn', text: '# of Machines').click
 
-      sleep(1)
-
+      expect(page).to have_css('#location_sort_btn', text: '# of Machines')
       actual_order = page.all('div.search_result').map(&:text)
       expect(actual_order[0]).to match(/Zelda/)
       expect(actual_order[1]).to match(/Bawb/)
       expect(actual_order[2]).to match(/Cleo/)
       expect(actual_order[3]).to match(/Test Machine Name/)
+    end
+
+    it 'honors re-sort results by most saved' do
+      FactoryBot.create(:location, id: 48, region: @region, name: 'Zelda').update_columns(fave_count: 1)
+      FactoryBot.create(:location, id: 49, region: @region, name: 'Cleo').update_columns(fave_count: 7)
+
+      visit "/#{@region.name}"
+      page.find('input#location_search_button').click
+
+      page.find('#location_sort_btn').click
+      page.find('#location_sort_modal .machine_sort_btn', text: 'Most Saved').click
+
+      expect(page).to have_css('#location_sort_btn', text: 'Most Saved')
+      actual_order = page.all('div.search_result').map(&:text)
+      expect(actual_order[0]).to match(/Cleo/)
+      expect(actual_order[1]).to match(/Zelda/)
     end
 
     it 'sorts searches by location name -- fuzzy search' do

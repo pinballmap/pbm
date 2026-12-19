@@ -20,6 +20,7 @@ var center_lon;
 var stored_machine_id = "";
 var boundsData;
 var nearbySearchActive = false;
+var ipLocated = false;
 var currentSort = 'name';
 var lastSearchFn = null;
 var selectedLocationID;
@@ -78,14 +79,96 @@ function regionMapLocations(region_id) {
   lastSearchFn();
 }
 
+var DEVICE_LOCATION_KEY = 'pbm_device_location';
+var DEVICE_LOCATION_MAX_AGE_MS = 30 * 60 * 1000;
+var deviceLocation;
+var userLocationMarker = null;
+
+// Only ever set by the Nearby button, so the browser never prompts on its own
+function currentDeviceLocation() {
+  if (deviceLocation === undefined) {
+    try { deviceLocation = JSON.parse(sessionStorage.getItem(DEVICE_LOCATION_KEY)); } catch (e) { deviceLocation = null; }
+  }
+  if (deviceLocation && Date.now() - deviceLocation.at > DEVICE_LOCATION_MAX_AGE_MS) {
+    deviceLocation = null;
+    try { sessionStorage.removeItem(DEVICE_LOCATION_KEY); } catch (e) {}
+    if (userLocationMarker) userLocationMarker.remove();
+  }
+  return deviceLocation;
+}
+
+function saveDeviceLocation(lat, lon) {
+  deviceLocation = { lat: lat, lon: lon, at: Date.now() };
+  try { sessionStorage.setItem(DEVICE_LOCATION_KEY, JSON.stringify(deviceLocation)); } catch (e) {}
+  showUserLocationDot();
+}
+
+function showUserLocationDot() {
+  var loc = currentDeviceLocation();
+  if (!loc || !map) return;
+  if (!userLocationMarker) {
+    var el = document.createElement('div');
+    el.className = 'user_location_dot';
+    userLocationMarker = new maplibregl.Marker({ element: el });
+  }
+  userLocationMarker.setLngLat([loc.lon, loc.lat]).addTo(map);
+}
+
+// Rounded to ~100 m to keep exact positions out of request logs
+function listPositionParams() {
+  var device = currentDeviceLocation();
+  var loc = device || (ipLocated || nearbySearchActive ? { lat: center_lat, lon: center_lon } : null);
+  if (!loc) return {};
+  return {
+    nearby_lat: Number(loc.lat).toFixed(3),
+    nearby_lon: Number(loc.lon).toFixed(3),
+    nearby_source: device ? 'device' : 'ip'
+  };
+}
+
 function findClosestLocations() {
   $('#intro_container').css('display','none');
-  nearbySearchActive = true;
-  map.jumpTo({
-    center: [center_lon, center_lat],
-    zoom: 8
-  });
-  refreshMapArea(typeof currentMapFilterParams === 'function' ? currentMapFilterParams() : {});
+
+  // An IP fallback can be a city off, so it keeps a wider view
+  function showNearby(lat, lon, zoom) {
+    nearbySearchActive = true;
+    currentSort = 'near';
+    map.jumpTo({ center: [lon, lat], zoom: zoom || 8 });
+    var filters = typeof currentMapFilterParams === 'function' ? currentMapFilterParams() : {};
+    if (typeof clearAddressFields === 'function') clearAddressFields();
+    var urlFilters = {};
+    $.each(filters, function(key, value) {
+      if (value != null && value !== '' && !(Array.isArray(value) && !value.length)) urlFilters[key] = value;
+    });
+    var query = $.param(urlFilters);
+    if (history.pushState) {
+      window.history.pushState('', '', window.location.pathname + (query ? '?' + query : ''));
+    }
+    refreshMapArea(filters);
+  }
+
+  if (!navigator.geolocation) return showNearby(center_lat, center_lon);
+
+  // A dismissed prompt can leave the request pending with no callback
+  var settled = false;
+  var fallbackTimer = setTimeout(function () {
+    settled = true;
+    showNearby(center_lat, center_lon);
+  }, 12000);
+
+  $('#locations').html(loadingHTML());
+  navigator.geolocation.getCurrentPosition(function (position) {
+    saveDeviceLocation(position.coords.latitude, position.coords.longitude);
+    if (settled) return;
+    settled = true;
+    clearTimeout(fallbackTimer);
+    showNearby(position.coords.latitude, position.coords.longitude, 10);
+  }, function () {
+    if (settled) return;
+    settled = true;
+    clearTimeout(fallbackTimer);
+    showNearby(center_lat, center_lon);
+  }, { timeout: 10000, maximumAge: 5 * 60 * 1000 });
 }
 
 function homeMapBounds(lat, lon, zoom) {
@@ -286,10 +369,8 @@ function refreshMapArea(filterParams, opts) {
       boundsData: boundsParam,
       markers: wantMarkers ? 1 : 0,
       list: wantList ? 1 : 0,
-      sort: currentSort,
-      nearby_lat: nearbySearchActive ? center_lat : undefined,
-      nearby_lon: nearbySearchActive ? center_lon : undefined
-    })
+      sort: currentSort
+    }, listPositionParams())
   }).done(function(data) {
     if (wantMarkers && markersSeq === markersRequestSeq) {
       setMarkerData(markFavedLocations(data.features));
@@ -472,6 +553,7 @@ function createMap(center, zoom) {
   map.addControl(new maplibregl.ScaleControl({unit: 'imperial'}), 'bottom-right');
   map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
   map.addControl(new maplibregl.FullscreenControl(), 'top-right');
+  showUserLocationDot();
   mapLoaded = 1;
   map.once('load', addMapLayersAndImages);
 
@@ -713,8 +795,24 @@ function backToResults() {
   if (listStale && lastSearchFn) lastSearchFn();
 }
 
-function toggleSort() {
-  currentSort = currentSort === 'machine_count' ? 'name' : 'machine_count';
+function openLocationSortModal() {
+  var $btn = $('#location_sort_btn');
+  currentSort = $btn.data('sort') || currentSort;
+  $('#location_sort_modal .near_sort_btn').toggle(!!$btn.data('near'));
+  $('#location_sort_modal .machine_sort_btn').each(function () {
+    $(this).toggleClass('is-selected', $(this).data('sort') === currentSort);
+  });
+  $('#location_sort_modal_overlay, #location_sort_modal').show();
+}
+
+function hideLocationSortModal() {
+  $('#location_sort_modal_overlay, #location_sort_modal').hide();
+}
+
+function setLocationSort(sort) {
+  hideLocationSortModal();
+  if (sort === currentSort) return;
+  currentSort = sort;
   if (lastSearchFn) {
     $('#intro_container').css('display', 'none');
     lastSearchFn();
@@ -924,6 +1022,9 @@ $(function () {
     if (machineSortModalConfig && machineSortModalConfig.onSelect) {
       machineSortModalConfig.onSelect(sort);
     }
+  });
+  $('#location_sort_modal').on('click', '.machine_sort_btn', function () {
+    setLocationSort($(this).data('sort'));
   });
 });
 

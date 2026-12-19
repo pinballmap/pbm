@@ -22,6 +22,30 @@ describe LocationsController do
       get locations_path, params: { region: @region.name, by_machine_id: [ machine.id ], sort: 'machine_count' }
       expect(list.call.index('Zebra Bar')).to be < list.call.index('Aardvark Arcade')
     end
+
+    it 'sorts by most saved and last updated, with never-updated locations last' do
+      machine = FactoryBot.create(:machine)
+      old = FactoryBot.create(:location, region: @region, name: 'Aardvark Arcade')
+      recent = FactoryBot.create(:location, region: @region, name: 'Middle Bar')
+      never = FactoryBot.create(:location, region: @region, name: 'Zebra Bar')
+      [ old, recent, never ].each { |l| FactoryBot.create(:location_machine_xref, location: l, machine: machine) }
+      old.update_columns(fave_count: 1, date_last_updated: Date.new(2020, 1, 1))
+      recent.update_columns(fave_count: 9, date_last_updated: Date.new(2026, 1, 1))
+      never.update_columns(fave_count: 0, date_last_updated: nil)
+
+      list = -> { response.body.split('id="search_results"').last }
+
+      get locations_path, params: { region: @region.name, by_machine_id: [ machine.id ], sort: 'fave_count' }
+      expect(list.call.index('Middle Bar')).to be < list.call.index('Aardvark Arcade')
+      expect(list.call.index('Aardvark Arcade')).to be < list.call.index('Zebra Bar')
+
+      get locations_path, params: { region: @region.name, by_machine_id: [ machine.id ], sort: 'date_last_updated' }
+      expect(list.call.index('Middle Bar')).to be < list.call.index('Aardvark Arcade')
+      expect(list.call.index('Aardvark Arcade')).to be < list.call.index('Zebra Bar')
+
+      get locations_path, params: { region: @region.name, by_machine_id: [ machine.id ], sort: 'bogus; DROP TABLE locations' }
+      expect(list.call.index('Aardvark Arcade')).to be < list.call.index('Middle Bar')
+    end
   end
 
   describe 'add as fave', type: :feature, js: true do

@@ -9,6 +9,25 @@ class Location < ApplicationRecord
   ALL_AGES_OPTIONS = [ [ "Yes", "Yes" ], [ "At Times", "At Times" ], [ "Not All Ages", NOT_VALUE ] ]
   PAYMENT_TYPE_OPTIONS = [ [ "Free Play", "Free Play" ], [ "Not Free Play", NOT_VALUE ] ]
 
+  LIST_COLUMNS = %w[id lat lon name location_type_id street city state zip country machine_count all_ages payment_type fave_count date_last_updated].freeze
+  LIST_SORTS = {
+    "name" => "locations.name",
+    "machine_count" => "locations.machine_count DESC, locations.name",
+    "fave_count" => "locations.fave_count DESC, locations.name",
+    "date_last_updated" => "locations.date_last_updated DESC NULLS LAST, locations.name"
+  }.freeze
+  LIST_SORT_LABELS = {
+    "near" => "Near",
+    "name" => "A-Z",
+    "machine_count" => "# of Machines",
+    "fave_count" => "Most Saved",
+    "date_last_updated" => "Last Updated"
+  }.freeze
+
+  def self.list_order(sort)
+    Arel.sql(LIST_SORTS.fetch(sort.to_s, LIST_SORTS["name"]))
+  end
+
   validates_presence_of :name, :street, :city, :country
   validates :phone, phone: { possible: true, allow_blank: true, message: "Phone format not valid." }
   validates :website, format: { with: %r{\Ahttps?://.*\z}m, message: "must begin with http:// or https://" }, if: :website?
