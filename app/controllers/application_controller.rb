@@ -79,9 +79,8 @@ class ApplicationController < ActionController::Base
     geocoded_results = Geocoder.search(user_inputted_address).first unless Rails.env.test?
 
     if geocoded_results.present?
-      street_address = geocoded_results.formatted_address.split(",")[0] unless Rails.env.test?
       lat, lon = geocoded_results.coordinates
-      street = street_address
+      street = SuggestedLocation.street_from(geocoded_results.formatted_address, geocoded_results.street_number)
       zip = geocoded_results.postal_code
       city = geocoded_results.city if params["place_id"].blank?
       state = geocoded_results.state_code

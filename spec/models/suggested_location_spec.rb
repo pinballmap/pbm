@@ -6,6 +6,21 @@ describe SuggestedLocation do
     @user = FactoryBot.create(:user, email: 'yeah@ok.test')
   end
 
+  describe '.street_from' do
+    it 'keeps everything up to the street number' do
+      {
+        [ '388 Union Ave, Brooklyn, NY 11211, USA', '388' ] => '388 Union Ave',
+        [ 'Via Torino, 40, 20123 Milano MI, Italy', '40' ] => 'Via Torino, 40',
+        [ 'Via Roma, 12/A, 20123 Milano MI, Italy', '12/A' ] => 'Via Roma, 12/A',
+        [ 'Shop 4, 123 Main St, Sydney NSW 2000, Australia', '123' ] => 'Shop 4, 123 Main St',
+        [ 'P.za del Duomo, Milano MI, Italy', nil ] => 'P.za del Duomo',
+        [ 'Main St, Springfield, USA', '99' ] => 'Main St'
+      }.each do |(address, number), street|
+        expect(SuggestedLocation.street_from(address, number)).to eq(street)
+      end
+    end
+  end
+
   describe 'after_create' do
     it 'should put http:// in front of websites without one' do
       expect(@suggested_location.website).to be(nil)

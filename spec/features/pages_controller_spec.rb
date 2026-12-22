@@ -129,6 +129,131 @@ describe PagesController do
       expect(page).to have_content('To suggest a new location you first need to login. Thank you!')
     end
 
+    describe 'place autocomplete' do
+      def stub_places(names)
+        execute_script(<<~JS, names)
+          const names = arguments[0];
+          window.google = { maps: { places: {
+            AutocompleteSessionToken: class {},
+            AutocompleteSuggestion: {
+              fetchAutocompleteSuggestions: async (request) => {
+                window.placesRequest = request;
+                return { suggestions: names.map(name => ({ placePrediction: { mainText: { text: name } } })) };
+              }
+            }
+          } } };
+          initPlaceAutocomplete();
+        JS
+      end
+
+      it "is started by Google's script, which loads after the function it calls" do
+        login
+        visit '/suggest'
+
+        started = evaluate_script(<<~JS)
+          (() => {
+            const google = document.querySelector('script[src*="maps.googleapis.com/maps/api/js?"]');
+            const callback = google && new URL(google.src).searchParams.get('callback');
+            const ours = callback && [...document.scripts].find(s => s.text.includes(`function ${callback}(`));
+            return !!ours && !!(ours.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING);
+          })()
+        JS
+        expect(started).to be(true)
+      end
+
+      it 'biases results toward the region and shows a hint under them' do
+        @region.update!(lat: 45.5, lon: -122.6)
+        login
+        visit "/#{@region.name}/suggest"
+        stub_places([ "Trader Joe's" ])
+        fill_in 'location_name', with: 'Trader'
+
+        expect(page).to have_css('#place_suggestions li', count: 2)
+        expect(page).to have_css('#place_suggestions li[role=option]', text: "Trader Joe's")
+        expect(page).to have_css('#place_suggestions li:last-child', text: "Don't see it?")
+        expect(evaluate_script('window.placesRequest.locationBias')).to eq('center' => { 'lat' => 45.5, 'lng' => -122.6 }, 'radius' => 50_000)
+      end
+
+      it 'leaves the bias to Google without a region, and shows the hint when nothing matches' do
+        login
+        visit '/suggest'
+        stub_places([])
+        fill_in 'location_name', with: 'Nowhere'
+
+        expect(page).to have_css('#place_suggestions li', count: 1, text: "Don't see it?")
+        expect(evaluate_script("'locationBias' in window.placesRequest")).to be(false)
+      end
+    end
+
+    describe 'picking a place' do
+      def pick_place(address, components)
+        execute_script(<<~JS, address, components)
+          const [formattedAddress, components] = arguments;
+          const place = {
+            id: 'picked', displayName: 'Arcade', formattedAddress,
+            addressComponents: Object.entries(components).map(([type, text]) => ({ types: [type], longText: text, shortText: text })),
+            fetchFields: async () => {}
+          };
+          window.google = { maps: { places: {
+            AutocompleteSessionToken: class {},
+            AutocompleteSuggestion: {
+              fetchAutocompleteSuggestions: async () => ({ suggestions: [{ placePrediction: { mainText: { text: 'Arcade' }, toPlace: () => place } }] })
+            }
+          } } };
+          window.fetch = () => new Promise(() => {});
+          document.getElementById('submit_location').addEventListener('submit', (e) => e.preventDefault());
+          initPlaceAutocomplete();
+        JS
+        fill_in 'location_name', with: 'Arc'
+        find('#place_suggestions li[role=option]').click
+        expect(page).to have_field('location_name', with: 'Arcade')
+        expect(page).to have_field('location_country', with: components['country'])
+      end
+
+      def submitted_place_id(number:, street:, edits:)
+        pick_place("#{street}, New York, NY 10001, USA", { 'locality' => 'New York', 'postal_code' => '10001', 'administrative_area_level_1' => 'NY', 'country' => 'US', 'street_number' => number }.compact)
+        edits.each { |field, value| fill_in field, with: value }
+        execute_script("document.getElementById('submit_location').dispatchEvent(new Event('submit', { cancelable: true }))")
+        find('#place_id', visible: false).value
+      end
+
+      before(:each) do
+        login
+        visit '/suggest'
+      end
+
+      it 'fills in the street number and city for addresses in different formats' do
+        [
+          [ 'Via Torino, 40, 20123 Milano MI, Italy', { 'street_number' => '40', 'locality' => 'Milano', 'administrative_area_level_2' => 'Città metropolitana di Milano', 'postal_code' => '20123', 'country' => 'IT' }, 'Via Torino, 40', 'Milano', '20123' ],
+          [ '388 Union Ave, Brooklyn, NY 11211, USA', { 'street_number' => '388', 'sublocality_level_1' => 'Brooklyn', 'administrative_area_level_2' => 'Kings County', 'postal_code' => '11211', 'country' => 'US' }, '388 Union Ave', 'Brooklyn', '11211' ],
+          [ 'Av. Paulista, 1000 - Bela Vista, São Paulo - SP, Brazil', { 'street_number' => '1000', 'sublocality_level_1' => 'Bela Vista', 'administrative_area_level_2' => 'São Paulo', 'country' => 'BR' }, 'Av. Paulista, 1000 - Bela Vista', 'São Paulo', '' ],
+          [ '100 Nathan Rd, Tsim Sha Tsui, Kowloon, Hong Kong', { 'street_number' => '100', 'administrative_area_level_1' => 'Kowloon', 'country' => 'HK' }, '100 Nathan Rd', 'Kowloon', '' ],
+          [ 'Main St, USA', { 'country' => 'US' }, 'Main St', '', '' ]
+        ].each do |address, components, street, city, zip|
+          pick_place(address, components)
+          expect(%w[street city zip].map { |field| find("#location_#{field}").value }).to eq([ street, city, zip ])
+          expect(find('#location_state').value).to eq(components['country'] == 'HK' ? '' : components['administrative_area_level_1'].to_s)
+        end
+      end
+
+      it 'keeps the place_id for corrections' do
+        [
+          { 'location_name' => 'Better Arcade' },
+          { 'location_street' => '123 5th Avenue, Suite 9' },
+          { 'location_street' => '123 Fifth Ave' },
+          { 'location_city' => 'Brooklyn' }
+        ].each do |edits|
+          expect(submitted_place_id(number: '123', street: '123 5th Ave', edits: edits)).to eq('picked'), edits.to_s
+        end
+        expect(submitted_place_id(number: nil, street: 'Pier Rd', edits: { 'location_street' => 'Pier Road' })).to eq('picked')
+      end
+
+      it 'clears the place_id when the street number changes, or without a number, both street and city' do
+        expect(submitted_place_id(number: '123', street: '123 5th Ave', edits: { 'location_street' => '4500 Oak Ave' })).to eq('')
+        expect(submitted_place_id(number: nil, street: 'Pier Rd', edits: { 'location_street' => 'Oak Ave', 'location_city' => 'Albany' })).to eq('')
+      end
+    end
+
     it 'prompts user to confirm when place_id already exists' do
       FactoryBot.create(:location, name: 'Jeff Time', place_id: 'tgtgtgtgtgtgtg')
       FactoryBot.create(:machine, name: 'Pirates of the Caribbean', manufacturer: 'Gem', year: 1991)
@@ -136,9 +261,9 @@ describe PagesController do
 
       visit "/suggest"
 
-      execute_script('document.getElementById("place_id").value = "tgtgtgtgtgtgtg";')
-      find('gmp-place-autocomplete').send_keys('Jeff Time')
+      fill_in "location_name", with: "Jeff Time"
       fill_in "location_street", with: "123 Eye Way"
+      execute_script('document.getElementById("place_id").value = "tgtgtgtgtgtgtg";')
 
       first('.select2-container', minimum: 1).click
       find('.select2-results__option--highlighted', text: 'Pirates of the Caribbean').click

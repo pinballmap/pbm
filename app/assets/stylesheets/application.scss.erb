@@ -4078,17 +4078,70 @@ li span.state_name {
 
 /** Contact/Submission Forms **/
 
-#place_autocomplete_container {
+#location_name_wrapper {
+  position: relative;
   margin: 0 auto;
   width: 80%;
 }
 
-.suggest {
-  padding: 15px;
+#location_maker #location_name_wrapper input.text {
+  width: 100%;
 }
 
-gmp-place-autocomplete svg {
-  margin-left: 0px !important;
+#place_suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  background: var(--lightpurple);
+  border: 2px solid var(--border);
+  @include radius(10px);
+  overflow: hidden;
+  box-shadow: 0 4px 10px var(--shadow);
+}
+
+#location_maker #place_suggestions li {
+  margin: 0;
+  padding: 8px 10px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+}
+
+#location_maker #place_suggestions li:last-child {
+  border-bottom: none;
+}
+
+#place_suggestions li:hover,
+#place_suggestions li.active {
+  background: var(--purple);
+}
+
+.place_suggestion_main {
+  display: block;
+  color: var(--black);
+}
+
+.place_suggestion_secondary {
+  display: block;
+  font-size: 12px;
+  color: var(--darkgrey);
+}
+
+#location_maker #place_suggestions li.place_suggestion_hint {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--darkgrey);
+  background: none;
+  cursor: default;
+}
+
+.suggest {
+  padding: 15px;
 }
 
 #location_maker,
@@ -4096,35 +4149,10 @@ gmp-place-autocomplete svg {
   text-align: center;
 }
 
-gmp-place-autocomplete {
-  background: var(--lightpurple);
-  padding: 0 5px;
-  border: 2px solid var(--border);
-  color: var(--black);
-  @include radius(10px);
-  text-align: left !important;
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) gmp-place-autocomplete {
-    color-scheme: dark;
-  }
-}
-
-html[data-theme="dark"] gmp-place-autocomplete {
-  color-scheme: dark;
-}
-
-html[data-theme="light"] gmp-place-autocomplete {
-  color-scheme: light;
-}
-
 #location_maker input.text,
 #contact_maker input.text,
 #location_maker li select,
-#score_maker li select,
-gmp-place-autocomplete {
+#score_maker li select {
   height: 32px;
   margin: 0;
   font-size: 14px;

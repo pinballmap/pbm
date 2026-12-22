@@ -22,6 +22,14 @@ class SuggestedLocation < ApplicationRecord
 
   after_create :massage_fields, :generate_notes
 
+  # Many countries put the number after a comma ("Via Torino, 40, 20123 Milano MI, Italy")
+  def self.street_from(formatted_address, street_number)
+    parts = formatted_address.split(",").map(&:strip)
+    number = street_number.to_s[/\d+/]
+    number_index = number && parts.index { |part| part.scan(/\d+/).include?(number) }
+    parts[0..(number_index || 0)].join(", ")
+  end
+
   def massage_fields
     self.country = "US" if country.blank?
     self.website = "http://#{website}" if website && !website.blank? && website !~ /\A#{URI::DEFAULT_PARSER.make_regexp(%w[http https])}\z/

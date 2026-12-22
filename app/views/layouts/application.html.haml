@@ -32,8 +32,6 @@
     - if current_page?(photos_path) || ((defined? @region) and current_page?(region_photos_path))
       = stylesheet_link_tag 'lightbox'
       = javascript_include_tag 'lightbox.min'
-    - if ((defined? @region) and current_page?(suggest_path)) || current_page?(map_location_suggest_path)
-      =javascript_include_tag 'https://maps.googleapis.com/maps/api/js?key=' + ENV['GOOGLE_MAPS_API_KEY'].to_s + '&loading=async&libraries=places&callback=initMap'
 
     = csrf_meta_tag
     %link{href: "/favicon.ico", rel: "icon", sizes: "48x48"}/

@@ -13,8 +13,9 @@
             %ul
               %li
                 %label{:for => "location_name"} Location Name:
-                #place_autocomplete_container
-                %input{type: "text", id: "location_name", name: "location_name", class: "text"}
+                #location_name_wrapper{data: {lat: @region&.lat&.to_f, lon: @region&.lon&.to_f}}
+                  %input{type: "text", id: "location_name", name: "location_name", class: "text", autocomplete: "off", role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": "place_suggestions"}
+                  %ul#place_suggestions{role: "listbox", style: "display:none;"}
                 %span#location_name_error.error{style: "display:none;"} Please fill in this field.
               %li
                 %label{:for => "location_street"} Street:
@@ -83,11 +84,13 @@
     if (!nameInput.value) {
       event.preventDefault();
       document.getElementById('location_name_error').style.display = '';
-      document.querySelector('gmp-place-autocomplete')?.focus();
+      nameInput.focus();
       return;
     }
 
     document.getElementById('location_name_error').style.display = 'none';
+
+    if (movedFromPickedPlace()) document.getElementById('place_id').value = '';
 
     var placeId = document.getElementById('place_id').value;
     if (!placeId) return;
@@ -104,21 +107,158 @@
       });
   });
 
-  async function initMap() {
-    const container = document.getElementById('place_autocomplete_container');
-    if (!container) return;
-    const placeAutocomplete = new google.maps.places.PlaceAutocompleteElement();
-    container.appendChild(placeAutocomplete);
-    document.getElementById('location_name').style.display = 'none';
+  document.getElementById('location_name').addEventListener('input', function() {
+    document.getElementById('location_name_error').style.display = 'none';
+  });
+
+  function numbersIn(text) {
+    return text.match(/\d+/g) || [];
+  }
+
+  // Same as SuggestedLocation.street_from: many countries put the number after a comma ("Via Torino, 40")
+  function streetFrom(formattedAddress, streetNumber) {
+    const parts = formattedAddress.split(',').map(part => part.trim());
+    const numberIndex = streetNumber ? parts.findIndex(part => numbersIn(part).includes(streetNumber)) : -1;
+    return parts.slice(0, Math.max(numberIndex, 0) + 1).join(', ');
+  }
+
+  // Not every place has a locality, e.g. Brooklyn, São Paulo and Hong Kong
+  function cityFrom(parts, country) {
+    const city = parts["postal_town"] || parts["locality"];
+    const fallback = country === 'US'
+      ? parts["sublocality_level_1"] || parts["administrative_area_level_3"]
+      : parts["administrative_area_level_2"] || parts["sublocality_level_1"] || parts["administrative_area_level_1"];
+    return city || fallback || '';
+  }
+
+  let pickedAddress = null;
+
+  function currentAddress() {
+    const value = (id) => document.getElementById(id).value.trim().toLowerCase();
+    return { street: value('location_street'), city: value('location_city') };
+  }
+
+  // Small edits are usually corrections to Google's data; a new street number means a different place
+  function movedFromPickedPlace() {
+    if (!pickedAddress) return false;
+    const { street, city } = currentAddress();
+    if (street === pickedAddress.street) return false;
+
+    if (numbersIn(pickedAddress.street).includes(pickedAddress.number)) {
+      return !numbersIn(street).includes(pickedAddress.number);
+    }
+    return city !== pickedAddress.city;
+  }
+
+  // Own dropdown instead of PlaceAutocompleteElement, whose full-screen mobile dialog breaks with the iOS keyboard
+  function initPlaceAutocomplete() {
+    const nameInput = document.getElementById('location_name');
+    const list = document.getElementById('place_suggestions');
+    if (!nameInput || !google.maps.places.AutocompleteSuggestion) return;
 
     const countryList = ["AT", "BE", "DE", "EE", "GB", "FI", "FR", "HK", "HR", "HU", "NL", "NO", "PL", "PT", "NZ", "RO", "SI", "SE"];
 
-    placeAutocomplete.addEventListener('input', (e) => {
-      document.getElementById('location_name').value = e.composedPath()[0].value;
-      document.getElementById('location_name_error').style.display = 'none';
+    // Without a locationBias, Google biases by the visitor's IP. 50km is its maximum radius
+    const { lat, lon } = document.getElementById('location_name_wrapper').dataset;
+    const bias = lat && lon ? { locationBias: { center: { lat: Number(lat), lng: Number(lon) }, radius: 50000 } } : {};
+
+    let sessionToken = new google.maps.places.AutocompleteSessionToken();
+    let predictions = [];
+    let activeIndex = -1;
+    let debounceTimer;
+    let requestId = 0;
+
+    function closeList() {
+      clearTimeout(debounceTimer);
+      requestId++;
+      predictions = [];
+      activeIndex = -1;
+      list.innerHTML = '';
+      list.style.display = 'none';
+      nameInput.setAttribute('aria-expanded', 'false');
+      nameInput.removeAttribute('aria-activedescendant');
+    }
+
+    function setActive(index) {
+      activeIndex = index;
+      Array.from(list.children).forEach((li, i) => li.classList.toggle('active', i === index));
+      nameInput.setAttribute('aria-activedescendant', 'place_suggestion_' + index);
+    }
+
+    function renderList() {
+      list.innerHTML = '';
+      activeIndex = -1;
+      predictions.forEach((prediction, i) => {
+        const li = document.createElement('li');
+        li.id = 'place_suggestion_' + i;
+        li.setAttribute('role', 'option');
+
+        const main = document.createElement('span');
+        main.className = 'place_suggestion_main';
+        main.textContent = prediction.mainText ? prediction.mainText.text : prediction.text.text;
+        li.appendChild(main);
+
+        if (prediction.secondaryText) {
+          const secondary = document.createElement('span');
+          secondary.className = 'place_suggestion_secondary';
+          secondary.textContent = prediction.secondaryText.text;
+          li.appendChild(secondary);
+        }
+
+        li.addEventListener('mousedown', (e) => e.preventDefault());
+        li.addEventListener('click', () => selectPrediction(prediction));
+        list.appendChild(li);
+      });
+
+      const hint = document.createElement('li');
+      hint.className = 'place_suggestion_hint';
+      hint.setAttribute('role', 'presentation');
+      hint.textContent = "Don't see it? Keep typing, or just fill in the fields below.";
+      list.appendChild(hint);
+
+      list.style.display = '';
+      nameInput.setAttribute('aria-expanded', predictions.length ? 'true' : 'false');
+    }
+
+    async function fetchSuggestions(input) {
+      const thisRequest = ++requestId;
+      try {
+        const { suggestions } = await google.maps.places.AutocompleteSuggestion.fetchAutocompleteSuggestions({ input, sessionToken, ...bias });
+        if (thisRequest !== requestId) return;
+        predictions = suggestions.map(s => s.placePrediction).filter(Boolean).slice(0, 5);
+        renderList();
+      } catch (e) {
+        if (thisRequest === requestId) closeList();
+      }
+    }
+
+    nameInput.addEventListener('input', () => {
+      const value = nameInput.value.trim();
+      closeList();
+      if (value.length < 2) return;
+      debounceTimer = setTimeout(() => fetchSuggestions(value), 250);
     });
 
-    placeAutocomplete.addEventListener('gmp-select', async ({ placePrediction }) => {
+    nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') return closeList();
+      if (!predictions.length) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActive((activeIndex + 1) % predictions.length);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActive(activeIndex <= 0 ? predictions.length - 1 : activeIndex - 1);
+      } else if (e.key === 'Enter' && activeIndex >= 0) {
+        e.preventDefault();
+        selectPrediction(predictions[activeIndex]);
+      }
+    });
+
+    nameInput.addEventListener('blur', closeList);
+
+    async function selectPrediction(placePrediction) {
+      closeList();
+      pickedAddress = null;
       document.getElementById('location_phone').value = "";
       document.getElementById('location_street').value = "";
       document.getElementById('location_website').value = "";
@@ -132,10 +272,9 @@
       await place.fetchFields({
         fields: ['displayName', 'formattedAddress', 'addressComponents', 'websiteURI', 'nationalPhoneNumber', 'internationalPhoneNumber', 'id']
       });
+      sessionToken = new google.maps.places.AutocompleteSessionToken();
 
-      document.getElementById('location_name').value = place.displayName;
-      placeAutocomplete.value = place.displayName;
-      document.getElementById('location_street').value = place.formattedAddress.split(',')[0];
+      nameInput.value = place.displayName;
       if (place.websiteURI) {
         document.getElementById('location_website').value = place.websiteURI;
       }
@@ -153,23 +292,26 @@
         });
       });
 
-      document.getElementById('location_city').value = componentsMapLong["postal_town"] || componentsMapLong["locality"];
-      document.getElementById('location_zip').value = componentsMapLong["postal_code"];
+      const number = numbersIn(componentsMapLong["street_number"] || '')[0];
+      document.getElementById('location_street').value = streetFrom(place.formattedAddress, number);
+      document.getElementById('location_city').value = cityFrom(componentsMapLong, componentsMapShort["country"]);
+      document.getElementById('location_zip').value = componentsMapLong["postal_code"] || '';
+      pickedAddress = { ...currentAddress(), number };
 
       if (countryList.includes(componentsMapShort["country"])) {
         document.getElementById('location_state').value = "";
       } else {
-        document.getElementById('location_state').value = componentsMapShort["administrative_area_level_1"];
+        document.getElementById('location_state').value = componentsMapShort["administrative_area_level_1"] || '';
       }
 
-      document.getElementById('location_country').value = componentsMapShort["country"];
+      document.getElementById('location_country').value = componentsMapShort["country"] || '';
 
       if (componentsMapShort["country"] == 'US' && place.nationalPhoneNumber) {
         document.getElementById('location_phone').value = place.nationalPhoneNumber;
       } else if (componentsMapShort["country"] != 'US' && place.internationalPhoneNumber) {
         document.getElementById('location_phone').value = place.internationalPhoneNumber;
       }
-    });
+    }
   }
 
   var currentSuggestMachineSort = 'alphabetical';
@@ -193,3 +335,7 @@
       });
     });
   });
+
+-# Must come after the script above, which defines the callback
+- if user_signed_in?
+  = javascript_include_tag "https://maps.googleapis.com/maps/api/js?key=#{ENV['GOOGLE_MAPS_API_KEY']}&loading=async&libraries=places&callback=initPlaceAutocomplete", async: true
