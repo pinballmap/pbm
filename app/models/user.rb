@@ -31,6 +31,11 @@ class User < ApplicationRecord
 
   attr_accessor :login
 
+  def self.top_by_submission_count(limit)
+    fields = %i[id username user_submissions_count]
+    where("user_submissions_count > 0").select(fields).order(user_submissions_count: :desc).limit(limit).as_json(only: fields)
+  end
+
   def role_symbols
     roles = []
     roles << :admin if region_id

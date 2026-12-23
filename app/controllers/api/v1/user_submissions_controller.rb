@@ -125,11 +125,9 @@ module Api
       description "Fetch top 25 users by submission count"
       formats [ "json" ]
       def top_users
-        top_users = Rails.cache.fetch("top_users_cache", expires_in: 1.hour) do
-          User.where("user_submissions_count > 0").select([ "id", "username", "user_submissions_count" ]).order(user_submissions_count: :desc).limit(25)
-        end
+        top_users = Rails.cache.fetch("stats_top_users", expires_in: 1.hour) { User.top_by_submission_count(25) }
 
-        return_response(top_users, nil, [], %i[id username user_submissions_count])
+        return_response(top_users, nil)
       end
 
       MAX_MILES_TO_SEARCH_FOR_USER_SUBMISSIONS = 30

@@ -1649,6 +1649,40 @@ describe Api::V1::LocationsController, type: :request do
     end
   end
 
+  describe '#most_saved' do
+    it 'returns the most saved locations, leaving out unsaved ones' do
+      FactoryBot.create(:location, id: 789, name: 'Zelda', city: 'Portland', state: 'OR').update_columns(fave_count: 2)
+      FactoryBot.create(:location, id: 790, name: 'Cleo', city: 'Paris', state: nil, country: 'FR').update_columns(fave_count: 7)
+      FactoryBot.create(:location, id: 791, name: 'Bawb', city: 'Portland', state: 'OR').update_columns(fave_count: 2)
+
+      get '/api/v1/locations/most_saved.json'
+
+      expect(JSON.parse(response.body)).to eq([
+        { 'id' => 790, 'name' => 'Cleo', 'city' => 'Paris', 'state' => nil, 'country' => 'FR', 'fave_count' => 7 },
+        { 'id' => 791, 'name' => 'Bawb', 'city' => 'Portland', 'state' => 'OR', 'country' => 'US', 'fave_count' => 2 },
+        { 'id' => 789, 'name' => 'Zelda', 'city' => 'Portland', 'state' => 'OR', 'country' => 'US', 'fave_count' => 2 }
+      ])
+    end
+
+    it 'returns only the selected fields when served from the cache' do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      FactoryBot.create(:location, name: 'Cleo').update_columns(fave_count: 7)
+
+      2.times { get '/api/v1/locations/most_saved.json' }
+
+      expect(JSON.parse(response.body)[0].keys).to match_array(%w[id name city state country fave_count])
+    end
+
+    it 'returns at most 25 locations' do
+      FactoryBot.create_list(:location, 26)
+      Location.update_all(fave_count: 1)
+
+      get '/api/v1/locations/most_saved.json'
+
+      expect(JSON.parse(response.body).size).to eq(25)
+    end
+  end
+
   describe '#geocode_lat_lon' do
     before(:each) do
       user = FactoryBot.create(:user)

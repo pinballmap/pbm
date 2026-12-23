@@ -4,7 +4,7 @@ module Api
       include ActionView::Helpers::NumberHelper
       include Pagy::Method
       skip_before_action :verify_authenticity_token
-      skip_before_action :require_api_token, only: %i[top_cities top_cities_by_machine type_count countries top_locations]
+      skip_before_action :require_api_token, only: %i[top_cities top_cities_by_machine type_count countries top_locations most_saved]
 
       before_action :allow_cors
       before_action :normalize_array_params
@@ -584,13 +584,7 @@ module Api
       description "Fetch top 10 cities by number of locations"
       formats [ "json" ]
       def top_cities
-        top_cities = Rails.cache.fetch("top_cities_with_country_cache", expires_in: 1.hour) do
-          Location.select(
-            [
-              :city, :state, :country, Arel.star.count.as("location_count")
-            ]
-          ).order(:location_count).reverse_order.group(:city, :state, :country).limit(10)
-        end
+        top_cities = Rails.cache.fetch("stats_top_cities", expires_in: 1.hour) { Location.top_cities(10) }
 
         return_response(top_cities, nil)
       end
@@ -599,17 +593,7 @@ module Api
       description "Fetch top 10 cities by number of machines"
       formats [ "json" ]
       def top_cities_by_machine
-        xid = Arel::Table.new("location_machine_xrefs")
-        lid = Arel::Table.new("locations")
-        top_cities_by_machine = Rails.cache.fetch("top_cities_by_machine_with_country_cache", expires_in: 1.hour) do
-          Location.select(
-            [
-              :city, :state, :country, Arel.star.count.as("machines_count")
-            ]
-          ).joins(
-            Location.arel_table.join(LocationMachineXref.arel_table).on(xid[:location_id].eq(lid[:id])).join_sources
-          ).order(:machines_count).reverse_order.group(:city, :state, :country).limit(10)
-        end
+        top_cities_by_machine = Rails.cache.fetch("stats_top_cities_by_machine", expires_in: 1.hour) { Location.top_cities_by_machine(10) }
 
         return_response(top_cities_by_machine, nil)
       end
@@ -650,11 +634,18 @@ module Api
       description "Fetch biggest locations by number of number"
       formats [ "json" ]
       def top_locations
-        top_locations = Rails.cache.fetch("api_top_locations_cache", expires_in: 1.hour) do
-          Location.select(:id, :name, :city, :state, :country, :machine_count).order(machine_count: :desc).limit(25)
-        end
+        top_locations = Rails.cache.fetch("stats_top_locations", expires_in: 1.hour) { Location.biggest(25) }
 
         return_response(top_locations, nil)
+      end
+
+      api :GET, "/api/v1/locations/most_saved.json", "Fetch the 25 most saved locations"
+      description "Fetch the 25 locations saved by the most users. Each location includes fave_count, the number of users who have saved it. Ties are broken by name."
+      formats [ "json" ]
+      def most_saved
+        most_saved = Rails.cache.fetch("most_saved_locations_cache", expires_in: 1.hour) { Location.most_saved(25) }
+
+        return_response(most_saved, nil)
       end
 
       api :GET, "/api/v1/locations/geocode_lat_lon", "Geocode address to lat/lon"

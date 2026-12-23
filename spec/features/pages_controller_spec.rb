@@ -58,11 +58,64 @@ describe PagesController do
 
       visit '/stats'
 
-      expect(page).to have_link('Fallout (Stern, 2025)', href: "/map?by_machine_id=#{pro.id}")
-      expect(page).to have_link('Eight Ball (Bally, 1977)', href: "/map?by_machine_id=#{solo.id}")
-      expect(page).to have_link('Medieval Madness (Williams, 1997)')
+      expect(page).to have_link('Fallout', exact: true, href: "/map?by_machine_id=#{pro.id}")
+      expect(page).to have_link('Eight Ball', exact: true, href: "/map?by_machine_id=#{solo.id}")
+      expect(page).to have_link('Medieval Madness', exact: true)
       expect(page).not_to have_content('Fallout (Pro)')
-      expect(page).to have_content(/Fallout \(Stern, 2025\)\s*7\s*Eight Ball \(Bally, 1977\)\s*6\s*Medieval Madness \(Williams, 1997\)\s*4/)
+      expect(page).to have_content(/Fallout\s*Stern, 2025\s*7\s*Eight Ball\s*Bally, 1977\s*6\s*Medieval Madness\s*Williams, 1997\s*4/)
+    end
+  end
+
+  describe 'Stats location lists', type: :feature do
+    it 'shows the biggest and most saved locations with their city, state and country' do
+      big = FactoryBot.create(:location, name: 'Big Time Pinball', city: 'Portland', state: 'OR', machine_count: 345)
+      saved = FactoryBot.create(:location, name: 'Chez Flipper', city: 'Paris', state: nil, country: 'FR', machine_count: 3)
+      saved.update_columns(fave_count: 1234)
+
+      visit '/stats'
+
+      expect(page).to have_link('Big Time Pinball', href: "/map?by_location_id=#{big.id}", count: 1)
+      expect(page).to have_link('Chez Flipper', href: "/map?by_location_id=#{saved.id}", count: 2)
+      expect(page).to have_content(/25 biggest locations\s*Big Time Pinball\s*Portland, OR, United States\s*345/)
+      expect(page).to have_content(/25 most saved locations\s*Chez Flipper\s*Paris, France\s*1,234/)
+    end
+  end
+
+  describe 'Stats soft deletes', type: :feature do
+    it 'leaves out removed machines and deleted edits' do
+      machine = FactoryBot.create(:machine, name: 'Cleo')
+      kept = FactoryBot.create(:location, name: 'Kept', city: 'Portland', state: 'OR')
+      emptied = FactoryBot.create(:location, name: 'Emptied', city: 'Seattle', state: 'WA')
+      FactoryBot.create(:location_machine_xref, location: kept, machine: machine)
+      FactoryBot.create(:location_machine_xref, location: emptied, machine: machine).update_columns(deleted_at: Time.current)
+      UserSubmission.delete_all
+      FactoryBot.create(:user_submission)
+      FactoryBot.create(:user_submission, deleted_at: Time.current)
+
+      visit '/stats'
+
+      expect(page).to have_content('1 maps edits')
+      expect(page).to have_content(/Top 10 cities by number of machines\s*Portland, OR, United States\s*1\s*Top 25 users/)
+    end
+  end
+
+  describe 'Stats caching', type: :feature do
+    it 'serves the lists and charts from the cache instead of querying again' do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      machine = FactoryBot.create(:machine, name: 'Cleo', year: Time.now.year)
+      location = FactoryBot.create(:location, name: 'Big Time Pinball', machine_count: 345)
+      FactoryBot.create(:location_machine_xref, location: location, machine: machine)
+      FactoryBot.create(:user_submission, user: FactoryBot.create(:user), machine: machine, submission_type: UserSubmission::NEW_LMX_TYPE)
+
+      visit '/stats'
+      expect(page).to have_link('Big Time Pinball')
+
+      queries = []
+      count_queries = ->(*, payload) { queries << payload[:sql] if payload[:sql].match?(/GROUP BY|ORDER BY/) }
+      ActiveSupport::Notifications.subscribed(count_queries, 'sql.active_record') { visit '/stats' }
+
+      expect(page).to have_link('Big Time Pinball')
+      expect(queries).to be_empty
     end
   end
 

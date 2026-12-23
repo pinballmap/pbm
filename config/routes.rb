@@ -98,6 +98,7 @@ Rails.application.routes.draw do
           get :type_count
           get :countries
           get :top_locations
+          get :most_saved
           post :suggest
         end
       end

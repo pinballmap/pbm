@@ -1,0 +1,5 @@
+%div{:style => 'display: flex; flex-direction: row; justify-content: space-between; padding: 0 10px;'}
+  %p
+    = link_to location['name'], "/map?by_location_id=#{location['id']}"
+    %span.stats_subtext= city_label(location)
+  %p.bold.stat_values= number_with_delimiter(count)

@@ -39,6 +39,13 @@ class UserSubmission < ApplicationRecord
     scopes.reduce(:or).where(deleted_at: nil)
   end
 
+  # Machines made in the given year => times added to a location since that year began
+  def self.machine_adds_by_name(year)
+    joins(:machine)
+      .where(machine_id: Machine.where(year: year), submission_type: NEW_LMX_TYPE, deleted_at: nil, created_at: Time.zone.local(year)..Time.current.end_of_year)
+      .group("machine.name").order("LOWER(machine.name)").count
+  end
+
   scope :at_location, ->(location) { where(location_id: location) }
   scope :with_coordinates, -> { where.not(lat: nil) }
 

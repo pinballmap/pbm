@@ -28,6 +28,24 @@ class Location < ApplicationRecord
     Arel.sql(LIST_SORTS.fetch(sort.to_s, LIST_SORTS["name"]))
   end
 
+  # The stats queries return hashes so they can be cached: a cached relation re-runs its query,
+  # and cached records gain a null for every unselected column
+  def self.biggest(limit)
+    select(:id, :name, :city, :state, :country, :machine_count).order(machine_count: :desc).limit(limit).as_json
+  end
+
+  def self.top_cities(limit)
+    select(:city, :state, :country, "COUNT(*) AS location_count").group(:city, :state, :country).order(location_count: :desc).limit(limit).as_json
+  end
+
+  def self.top_cities_by_machine(limit)
+    joins(:location_machine_xrefs).select(:city, :state, :country, "COUNT(*) AS machines_count").group(:city, :state, :country).order(machines_count: :desc).limit(limit).as_json
+  end
+
+  def self.most_saved(limit)
+    where("fave_count > 0").select(:id, :name, :city, :state, :country, :fave_count).order(list_order("fave_count")).limit(limit).as_json
+  end
+
   validates_presence_of :name, :street, :city, :country
   validates :phone, phone: { possible: true, allow_blank: true, message: "Phone format not valid." }
   validates :website, format: { with: %r{\Ahttps?://.*\z}m, message: "must begin with http:// or https://" }, if: :website?

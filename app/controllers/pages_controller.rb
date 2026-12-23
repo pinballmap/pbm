@@ -59,10 +59,10 @@ class PagesController < ApplicationController
     @locations_count_total = Location.all.count
     @machines_count_total = LocationMachineXref.all.count
     @users_count_total = User.all.count
-    @user_submissions_total = UserSubmission.all.count
+    @user_submissions_total = UserSubmission.where(deleted_at: nil).count
 
-    @user_submissions_all = Rails.cache.fetch("user_submissions_all_cache", expires_in: 1.hour) do
-      UserSubmission.where(created_at: "2018-01-01T00:00:00.00-07:00"..Date.today.end_of_day, deleted_at: nil).select("created_at")
+    @user_submissions_by_year = Rails.cache.fetch("stats_user_submissions_by_year", expires_in: 1.hour) do
+      UserSubmission.where(created_at: "2018-01-01T00:00:00.00-07:00"..Date.today.end_of_day, deleted_at: nil).group_by_year(:created_at).count
     end
 
     @user_submissions_week =
@@ -70,38 +70,20 @@ class PagesController < ApplicationController
       UserSubmission.where("created_at >= ?", 1.week.ago).where(deleted_at: nil).count
     end
 
-    @top_locations = Rails.cache.fetch("top_locations_cache", expires_in: 1.hour) do
-      Location.order(machine_count: :desc).limit(25)
-    end
+    @top_locations = Rails.cache.fetch("stats_top_locations", expires_in: 1.hour) { Location.biggest(25) }
 
-    @top_users =
-    Rails.cache.fetch("top_users_cache", expires_in: 1.hour) do
-      User.where("user_submissions_count > 0").select([ "id", "username", "user_submissions_count" ]).order(user_submissions_count: :desc).limit(25)
-    end
+    @most_saved_locations = Rails.cache.fetch("most_saved_locations_cache", expires_in: 1.hour) { Location.most_saved(25) }
+
+    @top_users = Rails.cache.fetch("stats_top_users", expires_in: 1.hour) { User.top_by_submission_count(25) }
 
     @this_year = Time.now.year
     @last_year = (Time.now - 1.year).year
 
-    @machines_this_year = Machine.where(year: @this_year)
-    @machines_last_year = Machine.where(year: @last_year)
-
-    @machine_adds_this_year =
-    Rails.cache.fetch("machine_adds_this_year_cache", expires_in: 1.hour) do
-      UserSubmission.joins(:machine).where(machine_id: @machines_this_year, submission_type: %w[new_lmx], created_at: Time.now.beginning_of_year..Time.now.end_of_year).where(deleted_at: nil).select([ "created_at" ])
+    @machine_adds_this_year, @machine_adds_last_year = [ @this_year, @last_year ].map do |year|
+      Rails.cache.fetch("stats_machine_adds_#{year}", expires_in: 1.hour) { UserSubmission.machine_adds_by_name(year) }
     end
 
-    @machine_adds_last_year =
-    Rails.cache.fetch("machine_adds_last_year_cache", expires_in: 1.hour) do
-      UserSubmission.joins(:machine).where(machine_id: @machines_last_year, submission_type: %w[new_lmx], created_at: (Time.now - 1.year).beginning_of_year..Time.now.end_of_year).where(deleted_at: nil).select([ "created_at" ])
-    end
-
-    @top_cities = Rails.cache.fetch("top_cities_with_country_cache", expires_in: 1.hour) do
-      Location.select(
-        [
-          :city, :state, :country, Arel.star.count.as("location_count")
-        ]
-      ).order(:location_count).reverse_order.group(:city, :state, :country).limit(10)
-    end
+    @top_cities = Rails.cache.fetch("stats_top_cities", expires_in: 1.hour) { Location.top_cities(10) }
 
     label_order = SUBMISSION_TYPE_LABELS.values
     @user_submissions_type_count = Rails.cache.fetch("user_submissions_type_count_cache", expires_in: 1.hour) do
@@ -114,17 +96,7 @@ class PagesController < ApplicationController
       Location.maximum(:id) || 0
     end
 
-    @top_cities_by_machine = Rails.cache.fetch("top_cities_by_machine_with_country_cache", expires_in: 1.hour) do
-      xid = Arel::Table.new("location_machine_xrefs")
-      lid = Arel::Table.new("locations")
-      Location.select(
-        [
-          :city, :state, :country, Arel.star.count.as("machines_count")
-        ]
-      ).joins(
-        Location.arel_table.join(LocationMachineXref.arel_table).on(xid[:location_id].eq(lid[:id])).join_sources
-      ).order(:machines_count).reverse_order.group(:city, :state, :country).limit(10)
-    end
+    @top_cities_by_machine = Rails.cache.fetch("stats_top_cities_by_machine", expires_in: 1.hour) { Location.top_cities_by_machine(10) }
   end
 
   def links
