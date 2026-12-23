@@ -37,6 +37,8 @@ RSpec.configure do |config|
   Capybara.register_driver :selenium_chrome do |app|
     options = Selenium::WebDriver::Chrome::Options.new
     options.add_argument('--window-size=3840,2160')
+    # MapLibre needs WebGL, and newer Chromium won't fall back to software rendering without this
+    options.add_argument('--enable-unsafe-swiftshader')
     unless ENV.fetch('NO_HEADLESS_CHROME', false)
       options.add_argument('--headless')
     end
