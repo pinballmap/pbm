@@ -60,7 +60,7 @@
     - if (@region.operators.size > 0)
       .column.w_450
         %p.red.font18.bold.links_category.center
-          Operators in this Region
+          Operators in #{@region.full_name}
           - @region.operators.each do |o|
             - if o.locations
               %p.links_content
@@ -70,11 +70,14 @@
                   =link_to "#{o.name}", "#{o.website}", :target => "_blank"
     .column.w_450
       %p.red.font18.bold.links_category.center 
-        Top 10 Machines in this Region
-      - @top_machines.each do |lmx|
-        .machine_quantity
-          %p
-            = link_to "#{lmx.machine.name}: with #{lmx.machine_count} machines", "/#{@region.name}/?by_machine_id=#{lmx.machine.id}"
+        Top 10 Machines in #{@region.full_name}
+      .stats_container
+        - @top_machines.each do |row|
+          %div{:style => 'display: flex; flex-direction: row; justify-content: space-between; padding: 0 10px;'}
+            %p
+              = link_to row['machine_name'], "/#{@region.name}/?by_machine_id=#{row['id']}"
+              %span.stats_subtext= [ row['manufacturer'], row['year'] ].compact_blank.join(', ')
+            %p.bold.stat_values= number_with_delimiter(row['machine_count'])
       - if (@links.size > 0)
         - @links.keys.sort.each do |key|
           %p.red.font18.bold.links_category.center #{key}

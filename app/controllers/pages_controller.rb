@@ -42,13 +42,7 @@ class PagesController < ApplicationController
       (@links[rlx.category && !rlx.category.blank? ? rlx.category : "Links"] ||= []) << rlx
     end
 
-    @top_machines = LocationMachineXref
-                    .includes(:machine)
-                    .region(@region.name)
-                    .select("machine_id, count(*) as machine_count")
-                    .group(:machine_id)
-                    .order("machine_count desc")
-                    .limit(10)
+    @top_machines = Rails.cache.fetch("top_10_machines_region_#{@region.id}", expires_in: 1.hour) { Machine.top_by_region(@region.id, 10) }
 
     render "#{@region.name}/about" if lookup_context.find_all("#{@region.name}/about").any?
   end

@@ -105,6 +105,26 @@ class Machine < ApplicationRecord
     connection.exec_query(sanitize_sql_array([ sql, limit.to_i ])).to_a
   end
 
+  def self.top_by_region(region_id, limit)
+    sql = <<~SQL
+      SELECT
+        COALESCE(MIN(mg.name), MIN(m.name)) AS machine_name,
+        (ARRAY_AGG(m.manufacturer ORDER BY m.year ASC NULLS LAST))[1] AS manufacturer,
+        MIN(m.year) AS year,
+        MIN(m.id) AS id,
+        COUNT(*) AS machine_count
+      FROM location_machine_xrefs lmx
+      INNER JOIN locations l ON l.id = lmx.location_id
+      INNER JOIN machines m ON m.id = lmx.machine_id
+      LEFT JOIN machine_groups mg ON mg.id = m.machine_group_id
+      WHERE l.region_id = ? AND lmx.deleted_at IS NULL
+      GROUP BY COALESCE('g' || m.machine_group_id, 'm' || m.id)
+      ORDER BY machine_count DESC, machine_name
+      LIMIT ?
+    SQL
+    connection.exec_query(sanitize_sql_array([ sql, region_id, limit.to_i ])).to_a
+  end
+
   def self.tag_with_opdb_type_json(opdb_json)
     json = JSON.parse(opdb_json)
     combined_machines = json["machines"] + json["aliases"]

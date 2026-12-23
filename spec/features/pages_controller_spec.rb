@@ -42,7 +42,49 @@ describe PagesController do
 
       visit '/portland/about'
 
-      expect(page).to have_content("Machine10: with 10 machines\nMachine9: with 9 machines\nMachine8: with 8 machines\nMachine7: with 7 machines\nMachine6: with 6 machines\nMachine5: with 5 machines\nMachine4: with 4 machines\nMachine3: with 3 machines\nMachine2: with 2 machines\nMachine1: with 1 machines")
+      expect(page).to have_content(/#{10.downto(1).map { |n| "Machine#{n}\\s*#{n}" }.join('\s*')}/)
+    end
+  end
+
+  describe 'Top 10 machines in a region', type: :feature do
+    it 'combines machine group versions and only counts current machines in the region' do
+      group = FactoryBot.create(:machine_group, name: 'Fallout')
+      pro = FactoryBot.create(:machine, name: 'Fallout (Pro)', manufacturer: 'Stern', year: 2025, machine_group: group)
+      le = FactoryBot.create(:machine, name: 'Fallout (LE)', manufacturer: 'Stern', year: 2025, machine_group: group)
+      solo = FactoryBot.create(:machine, name: 'Eight Ball', manufacturer: 'Bally', year: 1977, machine_group: nil)
+      elsewhere = FactoryBot.create(:location, region: FactoryBot.create(:region, name: 'chicago'))
+      FactoryBot.create(:operator, name: 'Flip Co', region: @region)
+
+      [ pro, pro, le, solo, solo ].each { |machine| FactoryBot.create(:location_machine_xref, location: @location, machine: machine) }
+      FactoryBot.create(:location_machine_xref, location: elsewhere, machine: solo)
+      FactoryBot.create(:location_machine_xref, location: @location, machine: solo).update_columns(deleted_at: Time.current)
+
+      visit '/portland/about'
+
+      expect(page).to have_link('Fallout', exact: true, href: "/portland/?by_machine_id=#{pro.id}")
+      expect(page).to have_link('Eight Ball', exact: true, href: "/portland/?by_machine_id=#{solo.id}")
+      expect(page).to have_content('Operators in Portland')
+      expect(page).to have_content(/Top 10 Machines in Portland\s*Fallout\s*Stern, 2025\s*3\s*Eight Ball\s*Bally, 1977\s*2/)
+      expect(page).not_to have_content('Fallout (')
+    end
+
+    it 'caches the list separately for each region' do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      chicago = FactoryBot.create(:region, name: 'chicago', full_name: 'Chicago')
+      FactoryBot.create(:location_machine_xref, location: @location, machine: FactoryBot.create(:machine, name: 'Cleo', machine_group: nil))
+      FactoryBot.create(:location_machine_xref, location: FactoryBot.create(:location, region: chicago), machine: FactoryBot.create(:machine, name: 'Sassy', machine_group: nil))
+      allow(Machine).to receive(:top_by_region).and_call_original
+
+      2.times do
+        visit '/portland/about'
+        expect(page).to have_link('Cleo', exact: true)
+        expect(page).not_to have_link('Sassy')
+      end
+      visit '/chicago/about'
+
+      expect(page).to have_link('Sassy', exact: true)
+      expect(page).not_to have_link('Cleo')
+      expect(Machine).to have_received(:top_by_region).twice
     end
   end
 
