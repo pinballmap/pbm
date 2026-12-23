@@ -2,7 +2,7 @@ require 'spec_helper'
 
 describe Api::V1::RegionsController, type: :request do
   before(:each) do
-    @portland = FactoryBot.create(:region, id: 555, name: 'portland', motd: 'foo', full_name: 'Portland', lat: 12, lon: 13)
+    @portland = FactoryBot.create(:region, name: 'portland', motd: 'foo', full_name: 'Portland', lat: 12, lon: 13)
     @la = FactoryBot.create(:region, name: 'la', full_name: 'Los Angeles', lat: 14, lon: 15)
 
     FactoryBot.create(:user, region: @portland, email: 'portland@admin.test', is_super_admin: 1)
@@ -53,7 +53,7 @@ describe Api::V1::RegionsController, type: :request do
 
   describe '#does_region_exist' do
     it 'tells you if name is a valid region' do
-      FactoryBot.create(:region, id: 6, name: 'clark', motd: 'mine', lat: 12.0, lon: 13.0, full_name: 'Clarky')
+      clark = FactoryBot.create(:region, name: 'clark', motd: 'mine', lat: 12.0, lon: 13.0, full_name: 'Clarky')
 
       get '/api/v1/regions/does_region_exist.json', params: { name: 'clark' }
       expect(response).to be_successful
@@ -62,7 +62,7 @@ describe Api::V1::RegionsController, type: :request do
 
       region = parsed_body['region']
 
-      expect(region['id']).to eq(6)
+      expect(region['id']).to eq(clark.id)
       expect(region['name']).to eq('clark')
       expect(region['motd']).to eq('mine')
       expect(region['lat']).to eq('12.0')
@@ -88,7 +88,7 @@ describe Api::V1::RegionsController, type: :request do
 
       region = parsed_body['region']
 
-      expect(region['id']).to eq(555)
+      expect(region['id']).to eq(@portland.id)
       expect(region['name']).to eq('portland')
       expect(region['motd']).to eq('foo')
       expect(region['lat']).to eq('12.0')
