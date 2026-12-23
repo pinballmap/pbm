@@ -19,6 +19,26 @@ describe Machine do
       expect(MachineScoreXref.all).to eq([])
     end
 
+    it 'lowers machine_count for current machines but not for already removed ones' do
+      other = FactoryBot.create(:machine, name: 'Cleo')
+      current = FactoryBot.create(:location)
+      removed = FactoryBot.create(:location)
+      [ current, removed ].each do |location|
+        FactoryBot.create(:location_machine_xref, location: location, machine: other)
+        FactoryBot.create(:location_machine_xref, location: location, machine: @m)
+      end
+      lmx = removed.location_machine_xrefs.find_by(machine: @m)
+      lmx.update(deleted_at: Time.current)
+      lmx.destroy
+      expect(removed.reload.machine_count).to eq(1)
+
+      @m.destroy
+
+      expect(current.reload.machine_count).to eq(1)
+      expect(removed.reload.machine_count).to eq(1)
+      expect(LocationMachineXref.unscoped.where(machine_id: @m.id)).to be_empty
+    end
+
     it 'should update timestamp in status table' do
       @m.destroy
 

@@ -22,8 +22,9 @@ class Machine < ApplicationRecord
 
   before_destroy do |record|
     MachineScoreXref.where("location_machine_xref_id in (select id from location_machine_xrefs where machine_id = #{record.id})").destroy_all
-    lmxs_to_delete = LocationMachineXref.unscoped.where(machine_id: record.id)
-    lmxs_to_delete.each do |lmx|
+    # Already subtracted from machine_count when they were removed, so skip the counter cache
+    LocationMachineXref.unscoped.where(machine_id: record.id).where.not(deleted_at: nil).delete_all
+    LocationMachineXref.where(machine_id: record.id).each do |lmx|
       lmx.destroy(force: true)
     end
     Status.where(status_type: "machines").update({ updated_at: Time.current })
