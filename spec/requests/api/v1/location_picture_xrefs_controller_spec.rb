@@ -19,6 +19,13 @@ describe Api::V1::LocationPictureXrefsController, type: :request do
       expect(submission.location_id).to eq(@location.id)
       expect(submission.location_name).to eq(@location.name)
     end
+
+    it 'notifies you when it can not find a picture' do
+      delete '/api/v1/location_picture_xrefs/1234.json', params: { user_email: 'foo@bar.test', user_token: '1G8_s7P-V-4MGojaKD7a' }
+
+      expect(response).to be_successful
+      expect(JSON.parse(response.body)['errors']).to eq('Failed to find picture')
+    end
   end
 
   describe '#create' do

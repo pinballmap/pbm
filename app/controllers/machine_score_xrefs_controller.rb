@@ -61,8 +61,7 @@ class MachineScoreXrefsController < ApplicationController
     us = UserSubmission.find_by(machine_score_xref_id: msx.id)
 
     if user && (user.id == msx.user_id)
-      us.deleted_at = Time.now
-      us.save
+      us&.update(deleted_at: Time.now)
       msx.destroy
     end
 
@@ -83,9 +82,11 @@ class MachineScoreXrefsController < ApplicationController
 
     return if score.blank? || score.to_i.zero?
 
-    us.high_score = score
-    us.submission = "#{us.user_name} added a high score of #{number_with_precision(score, precision: 0, delimiter: ',')} on #{us.machine_name} at #{us.location_name} in #{us.city_name}" if us.user_name.present? && us.machine_name.present? && us.location_name.present? && us.city_name.present?
-    us.save
+    if us
+      us.high_score = score
+      us.submission = "#{us.user_name} added a high score of #{number_with_precision(score, precision: 0, delimiter: ',')} on #{us.machine_name} at #{us.location_name} in #{us.city_name}" if us.user_name.present? && us.machine_name.present? && us.location_name.present? && us.city_name.present?
+      us.save
+    end
 
     msx.update(machine_score_xref_params)
 

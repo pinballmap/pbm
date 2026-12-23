@@ -117,10 +117,11 @@ module Api
         if high_score.user == user
           high_score.update({ score: params[:score] })
 
-          us.high_score = params[:score]
-
-          us.submission = "#{us.user_name} added a high score of #{number_with_precision(params[:score], precision: 0, delimiter: ',')} on #{us.machine_name} at #{us.location_name} in #{us.city_name}" if us.user_name.present? && us.machine_name.present? && us.location_name.present? && us.city_name.present?
-          us.save
+          if us
+            us.high_score = params[:score]
+            us.submission = "#{us.user_name} added a high score of #{number_with_precision(params[:score], precision: 0, delimiter: ',')} on #{us.machine_name} at #{us.location_name} in #{us.city_name}" if us.user_name.present? && us.machine_name.present? && us.location_name.present? && us.city_name.present?
+            us.save
+          end
 
           return_response("Successfully updated high score", "high_score")
         else
@@ -140,8 +141,7 @@ module Api
 
         if high_score.user == user
           high_score.destroy
-          us.deleted_at = Time.now
-          us.save
+          us&.update(deleted_at: Time.now)
           return_response("Successfully removed high score", "high_score")
         else
           return_response("You can only delete high scores that you own", "errors")

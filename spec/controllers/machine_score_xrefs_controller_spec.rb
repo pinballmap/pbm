@@ -110,6 +110,16 @@ describe MachineScoreXrefsController, type: :controller do
       expect(submission.high_score).to eq(400)
     end
 
+    it 'should update a high score that has no linked user submission' do
+      login(@user)
+      UserSubmission.where(machine_score_xref_id: @msx.id).delete_all
+
+      post 'update', params: { score: 400, id: @msx.id }
+
+      expect(response).to be_successful
+      expect(@msx.reload.score).to eq(400)
+    end
+
     it 'should not update a high score or its user submission that you do not own' do
       @msx.create_user_submission
       submission = UserSubmission.find_by(machine_score_xref_id: @msx.id)
@@ -139,6 +149,16 @@ describe MachineScoreXrefsController, type: :controller do
 
       expect(MachineScoreXref.count).to eq(0)
       expect(UserSubmission.last.deleted_at).to_not eq(nil)
+    end
+
+    it 'should destroy a high score that has no linked user submission' do
+      login(@user)
+      UserSubmission.where(machine_score_xref_id: @msx.id).delete_all
+
+      post 'destroy', params: { id: @msx.id }
+
+      expect(response).to be_successful
+      expect(MachineScoreXref.exists?(@msx.id)).to eq(false)
     end
   end
 end

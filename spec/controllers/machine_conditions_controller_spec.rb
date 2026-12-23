@@ -32,6 +32,17 @@ describe MachineConditionsController, type: :controller do
       expect(submission.comment).to eq('Civil War was a bad movie')
     end
 
+    it 'should update MachineConditions that have no linked user submission' do
+      login(@user)
+      mc = @lmx.machine_conditions.first
+      UserSubmission.where(machine_condition_id: mc.id).delete_all
+
+      post 'update', params: { comment: 'Civil War was a bad movie', id: mc.id }
+
+      expect(response).to be_successful
+      expect(mc.reload.comment).to eq('Civil War was a bad movie')
+    end
+
     it 'should not update MachineConditions that you do not own' do
       mc = @lmx.machine_conditions.first
 
@@ -61,6 +72,17 @@ describe MachineConditionsController, type: :controller do
 
       expect(MachineCondition.count).to eq(0)
       expect(UserSubmission.last.deleted_at).to_not eq(nil)
+    end
+
+    it 'should destroy MachineConditions that have no linked user submission' do
+      login(@user)
+      mc = @lmx.machine_conditions.first
+      UserSubmission.where(machine_condition_id: mc.id).delete_all
+
+      post 'destroy', params: { id: mc.id }
+
+      expect(response).to be_successful
+      expect(MachineCondition.exists?(mc.id)).to eq(false)
     end
 
     it 'should not destroy MachineConditions that you do not own' do

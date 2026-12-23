@@ -14,14 +14,27 @@ describe Api::V1::MachineConditionsController, type: :request do
     end
 
     it 'deletes when you own the machine condition' do
-      owned_condition = FactoryBot.create(:machine_condition, user: @user, id: 56)
+      owned_condition = FactoryBot.create(:machine_condition, user: @user)
 
       delete '/api/v1/machine_conditions/' + owned_condition.id.to_s + '.json', params: { user_email: 'foo@bar.test', user_token: '1G8_s7P-V-4MGojaKD7a' }
 
       expect(response).to be_successful
       expect(JSON.parse(response.body)['machine_condition']).to eq('Successfully removed machine condition')
       expect(MachineCondition.all.size).to eq(0)
-      expect(UserSubmission.where(machine_condition_id: 56).first.deleted_at).to_not eq(nil)
+      expect(UserSubmission.where(machine_condition_id: owned_condition.id).first.deleted_at).to_not eq(nil)
+    end
+
+    it 'deletes when the machine condition has no linked user submission' do
+      owned_condition = FactoryBot.create(:machine_condition, user: @user)
+      UserSubmission.where(machine_condition_id: owned_condition.id).delete_all
+
+      expect {
+        delete '/api/v1/machine_conditions/' + owned_condition.id.to_s + '.json', params: { user_email: 'foo@bar.test', user_token: '1G8_s7P-V-4MGojaKD7a' }
+      }.not_to change(UserSubmission, :count)
+
+      expect(response).to be_successful
+      expect(JSON.parse(response.body)['machine_condition']).to eq('Successfully removed machine condition')
+      expect(MachineCondition.exists?(owned_condition.id)).to eq(false)
     end
 
     it 'does not delete when you do not own the machine condition' do
@@ -49,14 +62,25 @@ describe Api::V1::MachineConditionsController, type: :request do
     end
 
     it 'updates when you own the machine condition' do
-      owned_condition = FactoryBot.create(:machine_condition, user: @user, comment: 'foo', id: 57)
+      owned_condition = FactoryBot.create(:machine_condition, user: @user, comment: 'foo')
 
       put '/api/v1/machine_conditions/' + owned_condition.id.to_s + '.json', params: { user_email: 'foo@bar.test', user_token: '1G8_s7P-V-4MGojaKD7a', comment: 'bar' }
 
       expect(response).to be_successful
       expect(JSON.parse(response.body)['machine_condition']).to eq('Successfully updated machine condition')
       expect(MachineCondition.first.comment).to eq('bar')
-      expect(UserSubmission.where(machine_condition_id: 57).first.comment).to eq('bar')
+      expect(UserSubmission.where(machine_condition_id: owned_condition.id).first.comment).to eq('bar')
+    end
+
+    it 'updates when the machine condition has no linked user submission' do
+      owned_condition = FactoryBot.create(:machine_condition, user: @user, comment: 'foo')
+      UserSubmission.where(machine_condition_id: owned_condition.id).delete_all
+
+      put '/api/v1/machine_conditions/' + owned_condition.id.to_s + '.json', params: { user_email: 'foo@bar.test', user_token: '1G8_s7P-V-4MGojaKD7a', comment: 'bar' }
+
+      expect(response).to be_successful
+      expect(JSON.parse(response.body)['machine_condition']).to eq('Successfully updated machine condition')
+      expect(owned_condition.reload.comment).to eq('bar')
     end
 
     it 'does not update when you do not own the machine condition' do
