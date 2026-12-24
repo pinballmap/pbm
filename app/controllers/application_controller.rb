@@ -76,11 +76,14 @@ class ApplicationController < ActionController::Base
 
     (geocoded_results, lat, lon, street, city, state, zip) = ""
 
-    geocoded_results = Geocoder.search(user_inputted_address).first unless Rails.env.test?
+    geocoded_results = Geocoder.search(user_inputted_address).first
 
     if geocoded_results.present?
       lat, lon = geocoded_results.coordinates
-      street = SuggestedLocation.street_from(geocoded_results.formatted_address, geocoded_results.street_number)
+      # Without a number, Google only matched the street, so the submitted one may be more complete
+      if geocoded_results.street_number.present? || params["location_street"].blank?
+        street = SuggestedLocation.street_from(geocoded_results.formatted_address, geocoded_results.street_number)
+      end
       zip = geocoded_results.postal_code
       city = geocoded_results.city if params["place_id"].blank?
       state = geocoded_results.state_code

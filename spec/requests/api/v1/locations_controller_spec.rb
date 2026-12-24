@@ -93,6 +93,25 @@ describe Api::V1::LocationsController, type: :request do
       expect(SuggestedLocation.first.all_ages).to eq('Yes')
       expect(SuggestedLocation.first.payment_type).to eq('Free Play')
     end
+
+    it 'only replaces the submitted street when the geocoder finds a street number, or no street was submitted' do
+      street_only = { 'formatted_address' => 'Via Provinciale, 24021 Albino BG, Italy', 'street_number' => nil }
+      with_number = { 'formatted_address' => 'Via Provinciale, 2, 24021 Albino BG, Italy', 'street_number' => '2' }
+
+      [
+        [ 'Via Provinciale, 2', street_only, 'Via Provinciale, 2' ],
+        [ 'via provinciale 2', with_number, 'Via Provinciale, 2' ],
+        [ '', street_only, 'Via Provinciale' ]
+      ].each do |submitted, geocoded, expected|
+        Geocoder::Lookup::Test.add_stub("#{submitted}, Albino, BG, 24021", [ geocoded.merge('coordinates' => [ 45.76, 9.79 ], 'city' => 'Albino', 'state_code' => 'BG', 'postal_code' => '24021') ])
+
+        post '/api/v1/locations/suggest.json', params: { region_id: @region.id.to_s, location_name: 'Bowling Albino', location_street: submitted, location_city: 'Albino', location_state: 'BG', location_zip: '24021', location_country: 'IT', location_machines: 'Jolene (Pro) (Burrito, 1995),', user_email: 'foo@bar.test', user_token: '1G8_s7P-V-4MGojaKD7a' }
+
+        expect(response).to be_successful
+        expect(SuggestedLocation.last&.street).to eq(expected)
+        SuggestedLocation.delete_all
+      end
+    end
   end
 
   describe '#index' do
