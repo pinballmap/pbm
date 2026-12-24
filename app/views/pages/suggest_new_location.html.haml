@@ -54,11 +54,11 @@
                   = select_tag :location_zone, options_for_select(@zones)
               %li
                 %label{:for => "location_all_ages"} All Ages?
-                %div.metadata_field_tip Leave blank if you're not sure.
+                %div.metadata_field_tip Are kids allowed? If so, choose Yes. Leave blank if you're not sure. Note that 'None Selected' will count as no, not all ages.
                 = select_tag :location_all_ages, options_for_select([ [ "" ] ] + Location::ALL_AGES_OPTIONS)
               %li
                 %label{:for => "location_payment_type"} Free Play?
-                %div.metadata_field_tip Free Play means a place with or without an entrance fee and then the games are free to play. Leave blank if you're not sure. If some times or some games are not free play, Free Play may still be the best choice (location description should contain details).
+                %div.metadata_field_tip Free Play means a place with or without an entrance fee and then the games are free to play. Choose 'None Selected' if you're not sure. Note that 'None Selected' will count as no, not free play. If some times or some games are not free play, Free Play may still be the best choice (location description should contain details).
                 = select_tag :location_payment_type, options_for_select([ [ "" ] ] + Location::PAYMENT_TYPE_OPTIONS)
               .clear
               %li.textbox
