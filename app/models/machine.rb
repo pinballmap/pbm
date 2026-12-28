@@ -42,22 +42,30 @@ class Machine < ApplicationRecord
 
   SORT_OPTIONS = %w[alphabetical year_newest year_oldest rarest most_common manufacturer not_in_life_list].freeze
 
-  def self.sort_key(machine, sort, life_list_machine_ids = Set.new)
+  # Lists the most common model of a title first, since users who can't tell models apart tend to pick the first one
+  def picker_sort_key
+    title = massaged_name.sub(/\s+\(.*/, "").downcase
+    [ title, year.to_i, -lmx_count, massaged_name ]
+  end
+
+  def self.sort_key(machine, sort, life_list_machine_ids = Set.new, picker: false)
+    name_key = picker ? machine.picker_sort_key : [ machine.massaged_name.downcase ]
+
     case sort
     when "year_newest"
-      [ -machine.year, machine.massaged_name ]
+      [ -machine.year.to_i, *name_key ]
     when "year_oldest"
-      [ machine.year, machine.massaged_name ]
+      [ machine.year.to_i, *name_key ]
     when "rarest"
-      [ machine.lmx_count, machine.massaged_name ]
+      [ machine.lmx_count, *name_key ]
     when "most_common"
-      [ -machine.lmx_count, machine.massaged_name ]
+      [ -machine.lmx_count, *name_key ]
     when "manufacturer"
-      [ machine.manufacturer, machine.massaged_name ]
+      [ machine.manufacturer.to_s, *name_key ]
     when "not_in_life_list"
-      [ life_list_machine_ids.include?(machine.id) ? 1 : 0, machine.massaged_name ]
+      [ life_list_machine_ids.include?(machine.id) ? 1 : 0, *name_key ]
     else
-      [ machine.massaged_name ]
+      name_key
     end
   end
 
@@ -66,7 +74,7 @@ class Machine < ApplicationRecord
   def self.select_option_data(selected_ids = [], disabled_ids = [])
     selected_ids = Array(selected_ids).map(&:to_s)
     disabled_ids = Array(disabled_ids).map(&:to_s)
-    Machine.all.sort_by(&:massaged_name).map do |m|
+    Machine.all.sort_by(&:picker_sort_key).map.with_index(1) do |m, alphabetical_rank|
       [
         m.name_and_year,
         m.id,
@@ -77,7 +85,7 @@ class Machine < ApplicationRecord
             year: m.year,
             manufacturer: m.manufacturer,
             lmx_count: m.lmx_count,
-            massaged_name: m.massaged_name
+            alphabetical_rank: alphabetical_rank
           }
         }
       ]

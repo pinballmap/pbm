@@ -233,6 +233,34 @@ describe LocationMachineXrefsController do
       ])
     end
 
+    it 'lists the most common model of a title first, in every sort offered' do
+      FactoryBot.create(:machine, name: 'Fallout (LE)', manufacturer: 'Stern', year: 2026, lmx_count: 10)
+      FactoryBot.create(:machine, name: 'Fallout (Premium)', manufacturer: 'Stern', year: 2026, lmx_count: 50)
+      FactoryBot.create(:machine, name: 'Fallout (Pro)', manufacturer: 'Stern', year: 2026, lmx_count: 100)
+      FactoryBot.create(:machine, name: 'Abra Ca Dabra', manufacturer: 'Williams', year: 1975, lmx_count: 5)
+
+      abra = 'Abra Ca Dabra (Williams, 1975)'
+      fallouts = [ 'Fallout (Pro) (Stern, 2026)', 'Fallout (Premium) (Stern, 2026)', 'Fallout (LE) (Stern, 2026)' ]
+
+      visit "/#{@region.name}/?by_location_id=#{@location.id}"
+      find("#add_machine_location_banner_#{@location.id}").click
+
+      {
+        'Alphabetical' => [ abra, *fallouts ],
+        'Year (Newest First)' => [ *fallouts, abra ],
+        'Year (Oldest First)' => [ abra, *fallouts ],
+        'Manufacturer' => [ *fallouts, abra ]
+      }.each do |sort, expected|
+        find("#add_machine_sort_icon_#{@location.id}").click
+        find('#machine_sort_modal .machine_sort_btn', text: sort).click
+        find("#add_machine_by_id_#{@location.id} + .select2-container .select2-selection").click
+
+        expect(page).to have_css('.select2-results__options', text: /#{expected.map { |name| Regexp.escape(name) }.join('\s+')}/)
+
+        find('.select2-search__field').send_keys(:escape)
+      end
+    end
+
     def select_machine_to_add(location_id, machine)
       find("#add_machine_location_banner_#{location_id}").click
       sleep 0.3

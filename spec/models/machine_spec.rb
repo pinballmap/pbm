@@ -62,6 +62,71 @@ describe Machine do
     end
   end
 
+  describe 'picker sorting' do
+    def build_machine(name, year, lmx_count, manufacturer = 'Stern')
+      FactoryBot.build(:machine, name: name, year: year, lmx_count: lmx_count, manufacturer: manufacturer)
+    end
+
+    def sorted_names(machines, sort)
+      machines.shuffle.sort_by { |m| Machine.sort_key(m, sort, picker: true) }.map { |m| "#{m.name} #{m.year}" }
+    end
+
+    let(:fallout_pro) { build_machine('Fallout (Pro)', 2026, 100) }
+    let(:fallout_premium) { build_machine('Fallout (Premium)', 2026, 50) }
+    let(:fallout_le) { build_machine('Fallout (LE)', 2026, 10) }
+    let(:family_guy) { build_machine('Family Guy', 2007, 200) }
+    let(:the_fall) { build_machine('The Fall', 2026, 1, 'Bally') }
+    let(:machines) { [ fallout_pro, fallout_premium, fallout_le, family_guy, the_fall ] }
+
+    it 'lists the most common model of a title first, keeping titles alphabetical' do
+      expect(sorted_names(machines, 'alphabetical')).to eq([ 'The Fall 2026', 'Fallout (Pro) 2026', 'Fallout (Premium) 2026', 'Fallout (LE) 2026', 'Family Guy 2007' ])
+    end
+
+    it 'keeps the model order when sorting by year' do
+      expect(sorted_names(machines, 'year_newest')).to eq([ 'The Fall 2026', 'Fallout (Pro) 2026', 'Fallout (Premium) 2026', 'Fallout (LE) 2026', 'Family Guy 2007' ])
+      expect(sorted_names(machines, 'year_oldest')).to eq([ 'Family Guy 2007', 'The Fall 2026', 'Fallout (Pro) 2026', 'Fallout (Premium) 2026', 'Fallout (LE) 2026' ])
+    end
+
+    it 'keeps the model order when sorting by manufacturer' do
+      expect(sorted_names(machines, 'manufacturer')).to eq([ 'The Fall 2026', 'Fallout (Pro) 2026', 'Fallout (Premium) 2026', 'Fallout (LE) 2026', 'Family Guy 2007' ])
+    end
+
+    it 'keeps releases of the same title from different years apart' do
+      godzillas = [
+        build_machine('Godzilla (70th Anniversary)', 2024, 500),
+        build_machine('Godzilla (LE)', 2021, 95),
+        build_machine('Godzilla (Pro)', 2021, 1205),
+        build_machine('Godzilla', 1998, 36, 'Sega')
+      ]
+
+      expect(sorted_names(godzillas, 'alphabetical')).to eq([ 'Godzilla 1998', 'Godzilla (Pro) 2021', 'Godzilla (LE) 2021', 'Godzilla (70th Anniversary) 2024' ])
+    end
+
+    it 'falls back to the full name when models are equally common' do
+      expect(sorted_names([ build_machine('Rush (Pro)', 2022, 0), build_machine('Rush (LE)', 2022, 0) ], 'alphabetical')).to eq([ 'Rush (LE) 2022', 'Rush (Pro) 2022' ])
+    end
+
+    it 'handles machines with no year or manufacturer' do
+      unknown = build_machine('Mystery', nil, 0, nil)
+
+      Machine::SORT_OPTIONS.each do |sort|
+        expect(sorted_names([ unknown, fallout_pro ], sort)).to contain_exactly('Mystery ', 'Fallout (Pro) 2026')
+      end
+    end
+  end
+
+  describe '.select_option_data' do
+    it 'returns options in alphabetical order, each with its rank' do
+      FactoryBot.create(:machine, name: 'Fallout (LE)', year: 2026, lmx_count: 10)
+      FactoryBot.create(:machine, name: 'Fallout (Pro)', year: 2026, lmx_count: 100)
+
+      options = Machine.select_option_data
+
+      expect(options.map(&:first)).to eq([ 'Fallout (Pro) (2026)', 'Fallout (LE) (2026)', 'Sassy' ])
+      expect(options.map { |option| option.last[:data][:alphabetical_rank] }).to eq([ 1, 2, 3 ])
+    end
+  end
+
   describe '#all_machines_in_machine_group' do
     it 'should return this machine and all machines group together with it' do
       sassy_champ = FactoryBot.create(:machine, name: 'Sassy Championship Edition', machine_group: @machine_group)

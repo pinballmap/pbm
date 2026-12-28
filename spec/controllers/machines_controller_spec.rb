@@ -86,6 +86,21 @@ describe MachinesController, type: :controller do
       expect(machine_names_from_response).to eq([ 'Apple Delight (Acme, 2010)' ])
     end
 
+    it 'lists the most common model of a title first' do
+      region = FactoryBot.create(:region, name: 'portland')
+      location = FactoryBot.create(:location, region: region)
+      [ [ 'Fallout (LE)', 10 ], [ 'Fallout (Pro)', 100 ] ].each do |name, lmx_count|
+        machine = FactoryBot.create(:machine, name: name, year: 2026, manufacturer: 'Stern', lmx_count: lmx_count)
+        FactoryBot.create(:location_machine_xref, location: location, machine: machine)
+      end
+
+      [ {}, { sort: 'year_newest' }, { region_level_search: '1', region: 'portland' } ].each do |extra_params|
+        get 'autocomplete', params: { term: 'fallout' }.merge(extra_params)
+
+        expect(machine_names_from_response).to eq([ 'Fallout (Pro) (Stern, 2026)', 'Fallout (LE) (Stern, 2026)' ])
+      end
+    end
+
     it 'falls back to searching all machines for a region level search with an unknown region' do
       get 'autocomplete', params: { term: '', region_level_search: '1', region: 'nowhere' }
 

@@ -335,6 +335,19 @@ describe LocationsController, type: :controller do
       expect(hrefs['Zaphod']).to eq("/map?by_machine_id=#{zaphod.id}")
     end
 
+    it 'lists models of the same title alphabetically, not by how common they are' do
+      [ [ 'Fallout (Pro)', 100 ], [ 'Fallout (LE)', 10 ] ].each do |name, lmx_count|
+        machine = FactoryBot.create(:machine, name: name, year: 2026, manufacturer: 'Stern', lmx_count: lmx_count)
+        FactoryBot.create(:location_machine_xref, location: @location, machine: machine)
+      end
+
+      %w[alphabetical year_newest manufacturer].each do |sort|
+        get 'render_machines', params: { id: @location.id, sort: sort }
+
+        expect(machine_order_from_response.grep(/Fallout/)).to eq([ 'Fallout (LE)', 'Fallout (Pro)' ])
+      end
+    end
+
     it 'defaults to alphabetical order (ignoring a leading "The") for an unrecognized sort param' do
       get 'render_machines', params: { id: @location.id, sort: 'bogus' }
 

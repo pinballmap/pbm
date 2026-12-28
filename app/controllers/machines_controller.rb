@@ -17,14 +17,14 @@ class MachinesController < ApplicationController
 
       sort = Machine::SORT_OPTIONS.include?(params[:sort]) ? params[:sort] : "alphabetical"
       life_list_machine_ids = current_user ? UserMachineXref.where(user_id: current_user.id, machine_id: results.map(&:id)).pluck(:machine_id).to_set : Set.new
-      results = results.sort_by { |m| Machine.sort_key(m, sort, life_list_machine_ids) }
+      results = results.sort_by { |m| Machine.sort_key(m, sort, life_list_machine_ids, picker: true) }
                        .map { |m| { label: m.name_and_year, value: m.name_and_year, id: m.id, group_id: m.machine_group_id, ic_eligible: m.ic_eligible, in_life_list: life_list_machine_ids.include?(m.id) } }
     else
       region_machine_ids = LocationMachineXref.joins(:location).where(locations: { region_id: @region.id }).select(:machine_id)
 
       results = Machine.where(id: region_machine_ids)
                        .matching_words(:name, params[:term])
-                       .order(:name)
+                       .sort_by(&:picker_sort_key)
                        .map do |m|
         name_year = "#{m.name} (#{m.manufacturer}, #{m.year})"
 

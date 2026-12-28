@@ -380,7 +380,7 @@ class MapsController < ApplicationController
       "machine" => {
         "id"   => "id",
         "name" => "name_and_year",
-        "search_collection" => @region.machines.sort_by(&:massaged_name),
+        "search_collection" => @region.machines.sort_by(&:picker_sort_key),
         "autocomplete" => 1
       },
       "zone" => {

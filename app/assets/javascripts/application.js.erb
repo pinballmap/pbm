@@ -932,14 +932,14 @@ function hideMachineSortModal() {
 }
 
 // Client-side comparator for select2 `sorter` on statically-rendered machine
-// <option> lists (each carries data-year/manufacturer/lmx-count/massaged-name).
+// <option> lists (each carries data-year/manufacturer/lmx-count/alphabetical-rank).
 // lifeListMachineIds is an optional Set of machine ids for the 'not_in_life_list' sort.
 function machineSortComparator(sort, lifeListMachineIds) {
   function keyOf(option) {
     var $option = $(option);
     return {
       id: parseInt($option.attr('value'), 10),
-      name: $option.attr('data-massaged-name') || '',
+      alphabeticalRank: parseInt($option.attr('data-alphabetical-rank'), 10) || 0,
       year: parseInt($option.attr('data-year'), 10) || 0,
       manufacturer: $option.attr('data-manufacturer') || '',
       lmxCount: parseInt($option.attr('data-lmx-count'), 10) || 0
@@ -976,7 +976,7 @@ function machineSortComparator(sort, lifeListMachineIds) {
         cmp = 0;
     }
 
-    return cmp !== 0 ? cmp : ka.name.localeCompare(kb.name);
+    return cmp !== 0 ? cmp : ka.alphabeticalRank - kb.alphabeticalRank;
   };
 }
 

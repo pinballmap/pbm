@@ -1,5 +1,5 @@
 %div.quick_button_content_header Add a Machine
-%div.font14.p_10.center Tip: only add machines that are on the floor.
+%div.font14.p_10.center Tips: only add machines that are on the floor. Unsure what "model" the machine is (e.g., Pro, Premium, LE, etc.)? The safest assumption is Pro (the baseline model).
 = form_tag location_machine_xrefs_path, :method => 'post', :id => "add_new_machine_#{l.id}" do
   = hidden_field_tag :location_id, l.id
   %div.add_machine_select_wrapper
