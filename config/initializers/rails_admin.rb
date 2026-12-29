@@ -784,7 +784,11 @@ RailsAdmin.config do |config|
       field :user do
         searchable :username
       end
-      field :user_email, :string
+      field :user_email, :string do
+        visible do
+          bindings[:view]._current_user.is_super_admin
+        end
+      end
       field :created_at, :date
       field :deleted_at, :datetime
     end
@@ -797,7 +801,11 @@ RailsAdmin.config do |config|
       field :city_name, :string
       field :machine_name, :string
       field :user, :belongs_to_association
-      field :user_email, :string
+      field :user_email, :string do
+        visible do
+          bindings[:view]._current_user.is_super_admin
+        end
+      end
       field :high_score, :integer
       field :machine_score_xref_id, :integer
       field :comment, :string
