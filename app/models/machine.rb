@@ -134,9 +134,9 @@ class Machine < ApplicationRecord
   end
 
   def self.tag_with_opdb_type_json(opdb_json)
-    json = JSON.parse(opdb_json)
-    combined_machines = json["machines"] + json["aliases"]
-    combined_machines.each do |r|
+    JSON.parse(opdb_json)["entries"].each do |r|
+      next if r["entryType"] == "machineGroup"
+
       m = Machine.find_by_opdb_id(r["opdbId"])
       next unless m
 
@@ -161,20 +161,16 @@ class Machine < ApplicationRecord
   end
 
   def self.tag_with_opdb_image_json(opdb_json)
-    json = JSON.parse(opdb_json)
-    combined_machines = json["machines"] + json["aliases"]
-    combined_machines.each do |r|
+    JSON.parse(opdb_json)["entries"].each do |r|
+      image = r["primaryBackglassImage"]
+      next unless image
+
       m = Machine.find_by_opdb_id(r["opdbId"])
       next unless m
 
-      primary = r["images"].find { |g| g["primary"] && g["type"] == "backglass" } ||
-                r["images"].find { |g| g["primary"] }
-
-      if primary
-        m.opdb_img = primary["urls"]["medium"]
-        m.opdb_img_height = primary["sizes"]["medium"]["height"]
-        m.opdb_img_width = primary["sizes"]["medium"]["width"]
-      end
+      m.opdb_img = image["urls"]["medium"]
+      m.opdb_img_height = image["sizes"]["medium"]["height"]
+      m.opdb_img_width = image["sizes"]["medium"]["width"]
       m.save
     end
   end

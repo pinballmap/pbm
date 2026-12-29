@@ -140,14 +140,30 @@ describe Machine do
       m1 = FactoryBot.create(:machine, opdb_id: 'G50L9-MDxXD', opdb_img: nil)
       m2 = FactoryBot.create(:machine, opdb_id: 'GR7V3-MQPyL', opdb_img: nil)
       m3 = FactoryBot.create(:machine, opdb_id: 'GRDlQ-MJ9yJ', opdb_img: nil)
+      m4 = FactoryBot.create(:machine, opdb_id: 'GRoz4-MrRPw', opdb_img: 'https://img.opdb.org/existing-medium.jpg')
 
       Machine.tag_with_opdb_image_json(<<HERE)
-{"machineGroups":[],"machines":[{"opdbId":"G50L9-MDxXD","isMachine":true,"name":"Challenger","commonName":null,"shortname":"","physicalMachine":1,"ipdbId":483,"manufactureDate":"1971-03-01","manufacturer":{"manufacturerId":2,"name":"Gottlieb","fullName":"D. Gottlieb & Co.","createdAt":"2018-03-11","updatedAt":"2018-03-11"},"type":"em","display":"reels","playerCount":2,"features":["Head-to-head play"],"keywords":[],"description":"","images":[{"group":"46a61cc7-8a85-4483-bc7c-d42251419868","title":"Backglass","primary":true,"type":"backglass","urls":{"medium":"https:\/\/img.opdb.org\/46a61cc7-8a85-4483-bc7c-d42251419868-medium.jpg","large":"https:\/\/img.opdb.org\/46a61cc7-8a85-4483-bc7c-d42251419868-large.jpg","small":"https:\/\/img.opdb.org\/46a61cc7-8a85-4483-bc7c-d42251419868-small.jpg"},"sizes":{"medium":{"width":640,"height":445},"large":{"width":640,"height":445},"small":{"width":250,"height":174}}}],"createdAt":"2018-03-11","updatedAt":"2018-05-08"},{"opdbId":"GR7V3-MQPyL","isMachine":true,"name":"Moon Shot","commonName":null,"shortname":"","physicalMachine":1,"ipdbId":1628,"manufactureDate":"1969-08-01","manufacturer":{"manufacturerId":3,"name":"Chicago Coin","fullName":"Chicago Coin Machine Mfg. Co.","createdAt":"2018-03-11","updatedAt":"2018-03-11"},"type":"em","display":"reels","playerCount":4,"features":[],"keywords":[],"description":null,"images":[{"group":"1f4c8baa-3263-45cc-9cdf-8bca641f5270","title":"Backglass","primary":true,"type":"backglass","urls":{"medium":"https:\/\/img.opdb.org\/1f4c8baa-3263-45cc-9cdf-8bca641f5270-medium.jpg","large":"https:\/\/img.opdb.org\/1f4c8baa-3263-45cc-9cdf-8bca641f5270-large.jpg","small":"https:\/\/img.opdb.org\/1f4c8baa-3263-45cc-9cdf-8bca641f5270-small.jpg"},"sizes":{"medium":{"width":640,"height":603},"large":{"width":765,"height":721},"small":{"width":250,"height":236}}}],"createdAt":"2018-03-11","updatedAt":"2018-05-08"},{"opdbId":"GRDlQ-MJ9yJ","isMachine":true,"name":"Galaxy Play","commonName":null,"shortname":"","physicalMachine":1,"ipdbId":4631,"manufactureDate":"1986-01-01","manufacturer":{"manufacturerId":4,"name":"Cic Play","fullName":"Consolidated Industries Co.","createdAt":"2018-03-11","updatedAt":"2018-03-11"},"type":"ss","display":"alphanumeric","playerCount":4,"features":[],"keywords":[],"description":"","images":[{"group":"eb583dfc-cfc5-42fa-9459-eefa0357bf56","title":"Backglass","primary":false,"type":"backglass","urls":{"medium":"https:\/\/img.opdb.org\/eb583dfc-cfc5-42fa-9459-eefa0357bf56-medium.jpg","large":"https:\/\/img.opdb.org\/eb583dfc-cfc5-42fa-9459-eefa0357bf56-large.jpg","small":"https:\/\/img.opdb.org\/eb583dfc-cfc5-42fa-9459-eefa0357bf56-small.jpg"},"sizes":{"medium":{"width":640,"height":572},"large":{"width":671,"height":600},"small":{"width":250,"height":224}}}],"createdAt":"2018-03-11","updatedAt":"2018-04-05"}],"aliases":[]}
+{"entries":[{"opdbId":"G50L9","name":"Challenger","entryType":"machineGroup","primaryBackglassImage":null},{"opdbId":"G50L9-MDxXD","name":"Challenger","entryType":"machine","manufacturerName":"Gottlieb","primaryBackglassImage":{"group":"46a61cc7-8a85-4483-bc7c-d42251419868","title":"Backglass","primary":true,"type":"backglass","urls":{"medium":"https:\/\/img.opdb.org\/46a61cc7-8a85-4483-bc7c-d42251419868-medium.jpg","large":"https:\/\/img.opdb.org\/46a61cc7-8a85-4483-bc7c-d42251419868-large.jpg","small":"https:\/\/img.opdb.org\/46a61cc7-8a85-4483-bc7c-d42251419868-small.jpg"},"sizes":{"medium":{"width":640,"height":445},"large":{"width":640,"height":445},"small":{"width":250,"height":174}}}},{"opdbId":"GR7V3-MQPyL","name":"Moon Shot","entryType":"machine","manufacturerName":"Chicago Coin","primaryBackglassImage":{"group":"1f4c8baa-3263-45cc-9cdf-8bca641f5270","title":"Backglass","primary":true,"type":"backglass","urls":{"medium":"https:\/\/img.opdb.org\/1f4c8baa-3263-45cc-9cdf-8bca641f5270-medium.jpg","large":"https:\/\/img.opdb.org\/1f4c8baa-3263-45cc-9cdf-8bca641f5270-large.jpg","small":"https:\/\/img.opdb.org\/1f4c8baa-3263-45cc-9cdf-8bca641f5270-small.jpg"},"sizes":{"medium":{"width":640,"height":603},"large":{"width":765,"height":721},"small":{"width":250,"height":236}}}},{"opdbId":"GRDlQ-MJ9yJ","name":"Galaxy Play","entryType":"machine","manufacturerName":"Cic Play","primaryBackglassImage":null},{"opdbId":"GRoz4-MrRPw","name":"Batman 66 (LE)","entryType":"machine","manufacturerName":"Stern","primaryBackglassImage":null}]}
 HERE
 
-      expect(m1.reload.opdb_img).to eq('https://img.opdb.org/46a61cc7-8a85-4483-bc7c-d42251419868-medium.jpg')
+      expect(m1.reload).to have_attributes(opdb_img: 'https://img.opdb.org/46a61cc7-8a85-4483-bc7c-d42251419868-medium.jpg', opdb_img_height: 445, opdb_img_width: 640)
       expect(m2.reload.opdb_img).to eq('https://img.opdb.org/1f4c8baa-3263-45cc-9cdf-8bca641f5270-medium.jpg')
       expect(m3.reload.opdb_img).to eq(nil)
+      expect(m4.reload.opdb_img).to eq('https://img.opdb.org/existing-medium.jpg')
+    end
+  end
+
+  describe '#tag_with_opdb_type_json' do
+    it 'sets type and display on machines and aliases using the opdb v2 json export' do
+      machine = FactoryBot.create(:machine, opdb_id: 'G50L9-MDxXD', machine_type: nil, machine_display: nil)
+      machine_alias = FactoryBot.create(:machine, opdb_id: 'GRoz4-MrRPw-A97X1', machine_type: nil, machine_display: nil)
+
+      Machine.tag_with_opdb_type_json(<<HERE)
+{"entries":[{"opdbId":"G50L9","entryType":"machineGroup","type":null,"display":null},{"opdbId":"G50L9-MDxXD","entryType":"machine","type":"em","display":"reels"},{"opdbId":"GRoz4-MrRPw-A97X1","entryType":"alias","type":"ss","display":"lcd"}]}
+HERE
+
+      expect(machine.reload).to have_attributes(machine_type: 'em', machine_display: 'reels')
+      expect(machine_alias.reload).to have_attributes(machine_type: 'ss', machine_display: 'lcd')
     end
   end
 
