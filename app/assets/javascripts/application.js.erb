@@ -171,9 +171,9 @@ function findClosestLocations() {
   }, { timeout: 10000, maximumAge: 5 * 60 * 1000 });
 }
 
-function homeMapBounds(lat, lon, zoom) {
+function homeMapBounds(lat, lon, zoom, filterParams) {
   createMap([lon, lat], zoom);
-  setTimeout(function() { refreshMapArea({}); }, 800);
+  setTimeout(function() { refreshMapArea(filterParams); }, 800);
 }
 
 // A response only applies the parts (markers, list) no newer request has
@@ -225,7 +225,7 @@ var SEARCH_FILTER_PARAMS = [
   'by_machine_id', 'by_machine_single_id', 'by_machine_group_id', 'by_machine_id_ic',
   'by_machine_single_id_ic', 'by_machine_name', 'by_machine_year', 'by_ipdb_id', 'by_opdb_id',
   'manufacturer', 'by_machine_type', 'by_machine_display', 'by_type_id', 'by_operator_id',
-  'by_at_least_n_machines', 'by_ic_active', 'by_is_stern_army', 'user_faved',
+  'by_at_least_n_machines', 'by_ic_active', 'by_is_stern_army', 'user_faved', 'not_in_life_list',
   'by_machine_year_gte', 'by_machine_year_lte', 'by_all_ages', 'by_payment_type'
 ];
 
@@ -636,7 +636,7 @@ function switchSection(newSection) {
   $("#" + newSection + "_section_link").toggleClass("active_section_link");
 }
 
-function initSearch(userFaved, locationIDs, operatorIDs, locationTypeIDs, zoneIDs, machineIDs, machineID, machineGroupId, byMachineIDsIC, byMachineIDIC, byMachineYear, ipdbIDs, opdbIDs, cityID, lat, lon, byAtLeastNMachines, byAtLeastNMachinesCity, byAtLeastNMachinesType, byAtLeastNMachinesZone, byCityName, byStateName, byCityNoState, byCountry, byICActive, byIsSternArmy, byMachineType, byMachineDisplay, byManufacturer, region, byMachineYearGte, byMachineYearLte, byAllAges, byPaymentType) {
+function initSearch(userFaved, locationIDs, operatorIDs, locationTypeIDs, zoneIDs, machineIDs, machineID, machineGroupId, byMachineIDsIC, byMachineIDIC, byMachineYear, ipdbIDs, opdbIDs, cityID, lat, lon, byAtLeastNMachines, byAtLeastNMachinesCity, byAtLeastNMachinesType, byAtLeastNMachinesZone, byCityName, byStateName, byCityNoState, byCountry, byICActive, byIsSternArmy, byMachineType, byMachineDisplay, byManufacturer, region, byMachineYearGte, byMachineYearLte, byAllAges, byPaymentType, notInLifeList) {
   if (userFaved || locationIDs || operatorIDs || locationTypeIDs || zoneIDs || machineIDs || machineID || machineGroupId || byMachineIDsIC || byMachineIDIC || byMachineYear || ipdbIDs || opdbIDs || cityID || byAtLeastNMachines || byAtLeastNMachinesCity || byAtLeastNMachinesType || byAtLeastNMachinesZone || byCityName || byStateName || byCityNoState || byCountry || byICActive || byIsSternArmy || byMachineType || byMachineDisplay || byManufacturer || region || byMachineYearGte || byMachineYearLte || byAllAges || byPaymentType) {
 
     if (region && !(userFaved || locationIDs || operatorIDs || locationTypeIDs || zoneIDs || machineIDs || machineID || machineGroupId || byMachineIDsIC || byMachineIDIC || byMachineYear || ipdbIDs || opdbIDs || cityID || machineGroupId || byAtLeastNMachines || byAtLeastNMachinesCity || byAtLeastNMachinesType || byAtLeastNMachinesZone || byCityName || byStateName || byICActive || byIsSternArmy || byMachineType || byMachineDisplay || byManufacturer || byMachineYearGte || byMachineYearLte || byAllAges || byPaymentType)) {
@@ -746,6 +746,7 @@ function initSearch(userFaved, locationIDs, operatorIDs, locationTypeIDs, zoneID
     params.set('by_machine_year_lte', byMachineYearLte || '');
     params.set('by_all_ages', byAllAges || '');
     params.set('by_payment_type', byPaymentType || '');
+    params.set('not_in_life_list', notInLifeList || '');
     regionSearchFilters = filtersFromSearchParams(params);
 
     lastSearchFn = function() {
@@ -1072,6 +1073,7 @@ function clearAllFilters() {
     $('#all_ic_toggle').addClass('active');
   }
   if (typeof setSavedMode === 'function') setSavedMode(false);
+  if (typeof setLifeListMode === 'function') setLifeListMode(false);
   if (typeof urlOnlyFilters !== 'undefined') urlOnlyFilters = {};
   if (typeof updateClearFiltersButton === 'function') updateClearFiltersButton();
   if (typeof suppressAnchorInvalidation !== 'undefined') suppressAnchorInvalidation = false;

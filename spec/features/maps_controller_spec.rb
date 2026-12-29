@@ -6,6 +6,20 @@ describe MapsController do
     @location = FactoryBot.create(:location, region: @region, state: 'OR')
   end
 
+  describe 'not_in_life_list', type: :request do
+    it "never applies another user's life list" do
+      machine = FactoryBot.create(:machine)
+      FactoryBot.create(:location_machine_xref, location: @location, machine: machine)
+      other_user = FactoryBot.create(:user_machine_xref, machine: machine).user
+
+      [ map_location_data_path, locations_path ].each do |path|
+        get path, params: { by_location_id: @location.id, not_in_life_list: other_user.id }
+
+        expect(response.body).to include(@location.name)
+      end
+    end
+  end
+
   describe 'map_location_data', type: :request do
     it 'excludes a name-matched location when it does not satisfy an active machine filter' do
       matching_machine = FactoryBot.create(:machine, name: 'Transformers')
@@ -1159,6 +1173,103 @@ describe MapsController do
       expect(page).to have_css('#clear_filters_button', visible: true)
       expect(page).to have_content('Saved Spot')
       expect(page).to_not have_content('Other Spot')
+    end
+
+    describe 'life list filter' do
+      before(:each) do
+        @user = FactoryBot.create(:user)
+        @played = FactoryBot.create(:machine, name: 'Played Game', machine_group: nil)
+        @unplayed = FactoryBot.create(:machine, name: 'Unplayed Game', machine_group: nil)
+        @other_unplayed = FactoryBot.create(:machine, name: 'Another Unplayed Game', machine_group: nil)
+
+        finished = FactoryBot.create(:location, name: 'Finished Arcade', zip: '97203', lat: 45.5905028, lon: -122.7549401)
+        fresh = FactoryBot.create(:location, name: 'Fresh Arcade', zip: '97203', lat: 45.5930492, lon: -122.7326202)
+        FactoryBot.create(:location_machine_xref, location: finished, machine: @played)
+        FactoryBot.create(:location_machine_xref, location: fresh, machine: @played)
+        FactoryBot.create(:location_machine_xref, location: fresh, machine: @unplayed)
+      end
+
+      it 'filters by the toggle, and shows everything again when cleared' do
+        FactoryBot.create(:user_machine_xref, user: @user, machine: @played)
+        login(@user)
+        visit '/map'
+        expect(page).to have_content('Finished Arcade')
+
+        page.find('#open_filter_modal_button').click
+        page.find('#not_in_life_list_toggle').click
+        page.find('.apply_filters_button').click
+
+        expect(page).to_not have_content('Finished Arcade')
+        expect(page).to have_content('Fresh Arcade')
+        expect(page).to have_current_path(/not_in_life_list=1(&|\z)/, url: true)
+
+        page.find('#clear_filters_button').click
+
+        expect(page).to have_content('Finished Arcade')
+        expect(page).to have_css('#all_life_list_toggle.active', visible: :all)
+      end
+
+      it "opens a shared link on the nearby map, using the viewer's own list" do
+        FactoryBot.create(:user_machine_xref, machine: @unplayed)
+        FactoryBot.create(:user_machine_xref, user: @user, machine: @played)
+        login(@user)
+        visit '/map?not_in_life_list=1'
+
+        expect(page).to have_content('Fresh Arcade')
+        expect(page).to_not have_content('Finished Arcade')
+        expect(page).to have_css('#not_in_life_list_toggle.active', visible: :all)
+        expect(page).to_not have_css('#intro_container')
+      end
+
+      it 'stays applied when the user zooms out from the nearby map' do
+        FactoryBot.create(:user_machine_xref, user: @user, machine: @played)
+        FactoryBot.create(:location_machine_xref, machine: @played, location: FactoryBot.create(:location, name: 'Far Finished', lat: 48.85, lon: 2.35))
+        FactoryBot.create(:location_machine_xref, machine: @unplayed, location: FactoryBot.create(:location, name: 'Far Fresh', lat: 48.86, lon: 2.36))
+        login(@user)
+        visit '/map?not_in_life_list=1'
+        expect(page).to have_content('Fresh Arcade')
+        expect(page).to_not have_content('Far Fresh')
+
+        page.execute_script("map.fire('movestart', { originalEvent: new MouseEvent('mousedown') }); map.jumpTo({ center: [-60, 45], zoom: 1 });")
+
+        expect(page).to have_content('Far Fresh')
+        expect(page).to have_content('Fresh Arcade')
+        expect(page).to_not have_content('Far Finished')
+        expect(page).to_not have_content('Finished Arcade')
+      end
+
+      it 'combines with another filter from the URL' do
+        FactoryBot.create(:user_machine_xref, user: @user, machine: @played)
+        elsewhere = FactoryBot.create(:location, name: 'Elsewhere Arcade', lat: 45.5950, lon: -122.7400)
+        FactoryBot.create(:location_machine_xref, location: elsewhere, machine: @other_unplayed)
+        login(@user)
+        visit "/map?by_machine_single_id[]=#{@played.id}&not_in_life_list=1"
+
+        expect(page).to have_content('Fresh Arcade')
+        expect(page).to_not have_content('Finished Arcade')
+        expect(page).to_not have_content('Elsewhere Arcade')
+      end
+
+      it 'disables the toggle and ignores the param when the life list is empty' do
+        login(@user)
+        visit '/map?not_in_life_list=1'
+        expect(page).to have_content('Finished Arcade')
+
+        page.find('#open_filter_modal_button').click
+
+        expect(page).to have_css('#not_in_life_list_toggle:disabled')
+        expect(page).to have_css('#all_life_list_toggle.active')
+        expect(page).to have_css('#empty_life_list_hint a')
+      end
+
+      it 'is hidden and ignored when signed out' do
+        visit '/map?not_in_life_list=1'
+        expect(page).to have_content('Finished Arcade')
+
+        page.find('#open_filter_modal_button').click
+
+        expect(page).to_not have_css('#not_in_life_list_toggle')
+      end
     end
 
     it 'filters by opdb_id URL param on initial load and keeps the filter after the map bounds reload' do

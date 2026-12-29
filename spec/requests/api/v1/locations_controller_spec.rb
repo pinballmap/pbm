@@ -1044,6 +1044,21 @@ describe Api::V1::LocationsController, type: :request do
       expect(response.body).to include('Point')
     end
 
+    it 'respects not_in_life_list filter' do
+      user = FactoryBot.create(:user)
+      played = FactoryBot.create(:machine)
+      FactoryBot.create(:user_machine_xref, user: user, machine: played)
+      FactoryBot.create(:location_machine_xref, machine: played, location: FactoryBot.create(:location, name: 'All played', lat: 45.526112069408704, lon: -122.60884314086321))
+      FactoryBot.create(:location_machine_xref, machine: FactoryBot.create(:machine), location: FactoryBot.create(:location, name: 'Has unplayed', lat: 45.49470482457527, lon: -122.63201690689405))
+      bounds = { swlat: 45.478363717877436, swlon: -122.64672405963799, nelat: 45.54521396088108, nelon: -122.56878059990427, not_in_life_list: user.id }
+
+      get '/api/v1/locations/within_bounding_box.json', params: bounds
+      expect(JSON.parse(response.body)['locations'].map { |l| l['name'] }).to eq([ 'Has unplayed' ])
+
+      get '/api/v1/locations/within_bounding_box.geojson', params: bounds.merge(no_details: 2)
+      expect(JSON.parse(response.body)['features'].map { |f| f['properties']['name'] }).to eq([ 'Has unplayed' ])
+    end
+
     it 'respects no_details and shows fewer location fields' do
       close_location_one = FactoryBot.create(:location, id: 5555, street: '123 Main St', name: 'Close_1', phone: '111-222-3333', website: 'https://website.gov', region: @region, lat: 45.526112069408704, lon: -122.60884314086321, location_type_id: 1, operator_id: 1)
       machine = FactoryBot.create(:machine)

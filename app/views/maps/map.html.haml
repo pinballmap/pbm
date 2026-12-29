@@ -116,11 +116,21 @@
                   - if params[:by_operator_id].present?
                     %option{ value: params[:by_operator_id], selected: "selected" }= Operator.find_by(id: params[:by_operator_id])&.name
               - if current_user
-                .map_input_limit{:style => "margin-bottom: 10px"}
+                .map_input_limit
                   .input_title Saved locations
                   .machine_type_toggle
                     %button#all_saved_toggle.machine_type_btn.active{:type => "button", :onclick => "setSavedMode(false)"} All
                     %button#my_saved_toggle.machine_type_btn{:type => "button", :onclick => "setSavedMode(true)"} My Saved
+                .map_input_limit{:style => "margin-bottom: 10px"}
+                  .input_title Has a machine not in your life list?
+                  .machine_type_toggle
+                    %button#all_life_list_toggle.machine_type_btn.active{:type => "button", :onclick => "setLifeListMode(false)"} All
+                    %button#not_in_life_list_toggle.machine_type_btn{:type => "button", :disabled => user_life_list_machine_ids.empty?, :onclick => "setLifeListMode(true)"} Not in List
+                  - if user_life_list_machine_ids.empty?
+                    #empty_life_list_hint.font14.center.mt_10
+                      Your life list is empty.
+                      = link_to 'Add machines', profile_user_path(current_user.id, anchor: 'life_list_section')
+                      to use this filter.
   #map
     #map_canvas
 
@@ -148,7 +158,7 @@
   %button#top_button{onclick: "topFunction()", title: "Go to top"} Top
 
   #lookup.map_lookup
-    - if (current_page?(map_path) && @map_no_params)
+    - if (current_page?(map_path) && @map_no_params && !life_list_filter_active?)
       #intro_container
         = render :partial => 'pages/intro'
     %div#map_activity_container
@@ -167,7 +177,7 @@
   :javascript
     center_lat = #{@nearby_lat};
     center_lon = #{@nearby_lon};
-    homeMapBounds(center_lat, center_lon, #{@map_init_zoom});
+    homeMapBounds(center_lat, center_lon, #{@map_init_zoom}, #{life_list_filter_active? ? "{ not_in_life_list: 1 }" : "{}"});
 
 :javascript
   center_lat = #{@nearby_lat};
@@ -224,6 +234,7 @@
   var singleVersionActive = false;
   var icVersionActive = false;
   var savedModeActive = false;
+  var lifeListModeActive = false;
   var currentMapMachineSort = 'alphabetical';
   var currentUserId = #{current_user ? current_user.id : 'null'};
   favedLocationIds = #{raw @faved_location_ids.to_json};
@@ -323,6 +334,7 @@
            emModeActive ||
            icActiveMode ||
            savedModeActive ||
+           lifeListModeActive ||
            (yearGte && yearGte !== '') ||
            (yearLte && yearLte !== '') ||
            (operatorIds && operatorIds.length > 0) ||
@@ -363,6 +375,13 @@
     savedModeActive = active;
     $('#my_saved_toggle').toggleClass('active', active);
     $('#all_saved_toggle').toggleClass('active', !active);
+    updateClearFiltersButton();
+  }
+
+  function setLifeListMode(active) {
+    lifeListModeActive = active;
+    $('#not_in_life_list_toggle').toggleClass('active', active);
+    $('#all_life_list_toggle').toggleClass('active', !active);
     updateClearFiltersButton();
   }
 
@@ -506,6 +525,7 @@
     #{params[:by_all_ages] == "Yes" ? "setAllAges('Yes');" : ""}
     #{params[:by_payment_type] == "Free Play" ? "setPaymentType('Free Play');" : ""}
     #{current_user && params[:user_faved].present? ? "setSavedMode(true);" : ""}
+    #{life_list_filter_active? ? "setLifeListMode(true);" : ""}
     updateClearFiltersButton();
     restoringFromUrl = false;
 
@@ -678,7 +698,7 @@
       by_machine_single_id = machineIds;
     }
 
-    return $.extend({ by_at_least_n_machines, by_type_id, by_machine_id, by_machine_single_id, manufacturer, by_operator_id, by_machine_type, by_machine_id_ic, by_machine_single_id_ic, by_ic_active: icActiveMode ? '1' : undefined, by_machine_year_gte, by_machine_year_lte, user_faved: savedModeActive ? currentUserId : undefined, by_all_ages, by_payment_type }, urlOnlyFilters);
+    return $.extend({ by_at_least_n_machines, by_type_id, by_machine_id, by_machine_single_id, manufacturer, by_operator_id, by_machine_type, by_machine_id_ic, by_machine_single_id_ic, by_ic_active: icActiveMode ? '1' : undefined, by_machine_year_gte, by_machine_year_lte, user_faved: savedModeActive ? currentUserId : undefined, not_in_life_list: lifeListModeActive ? 1 : undefined, by_all_ages, by_payment_type }, urlOnlyFilters);
   }
 
   mapAutoRefreshFn = function() {
@@ -730,6 +750,9 @@
     }
     if (savedModeActive) {
       machineParams += '&user_faved=' + currentUserId;
+    }
+    if (lifeListModeActive) {
+      machineParams += '&not_in_life_list=1';
     }
     if (Object.keys(urlOnlyFilters).length > 0) {
       machineParams += '&' + $.param(urlOnlyFilters);

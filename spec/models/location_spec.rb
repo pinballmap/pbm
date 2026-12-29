@@ -38,6 +38,44 @@ describe Location do
     end
   end
 
+  describe 'not_in_life_list scope' do
+    before(:each) do
+      @user = FactoryBot.create(:user)
+      FactoryBot.create(:user_machine_xref, user: @user, machine: @m1)
+    end
+
+    it 'includes locations with at least one machine that is not in the life list' do
+      played = FactoryBot.create(:location)
+      FactoryBot.create(:location_machine_xref, location: played, machine: @m1)
+      FactoryBot.create(:location, name: 'No machines')
+
+      expect(Location.not_in_life_list(@user.id)).to match_array([ @l ])
+    end
+
+    it 'ignores removed machines' do
+      @lmx2.update_column(:deleted_at, Time.current)
+
+      expect(Location.not_in_life_list(@user.id)).to be_empty
+    end
+
+    it "ignores other users' life lists" do
+      FactoryBot.create(:user_machine_xref, machine: @m2)
+
+      expect(Location.not_in_life_list(@user.id)).to match_array([ @l ])
+    end
+
+    it 'includes every location with a machine when the life list is empty' do
+      FactoryBot.create(:location, name: 'No machines')
+
+      expect(Location.not_in_life_list(FactoryBot.create(:user).id)).to match_array([ @l ])
+    end
+
+    it 'combines with other machine filters' do
+      expect(Location.by_machine_id(@m1.id).not_in_life_list(@user.id)).to match_array([ @l ])
+      expect(Location.by_machine_id(FactoryBot.create(:machine).id).not_in_life_list(@user.id)).to be_empty
+    end
+  end
+
   describe 'validates phone' do
     it 'only allows valid formats' do
       [

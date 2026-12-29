@@ -176,6 +176,10 @@ class Location < ApplicationRecord
   scope :user_faved, lambda { |user_id|
     where(id: UserFaveLocation.where(user_id: user_id).select(:location_id))
   }
+  scope :not_in_life_list, lambda { |user_id|
+    played_machine_ids = UserMachineXref.where(user_id: user_id).select(:machine_id)
+    where(id: LocationMachineXref.where.not(machine_id: played_machine_ids).select(:location_id))
+  }
   scope :manufacturer, lambda { |manufacturer|
     where(id: Location.joins(:machines).where(machines: { manufacturer: Array(manufacturer) }).select("locations.id"))
   }

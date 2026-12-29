@@ -328,6 +328,10 @@ describe FilterSummary do
       end
     end
 
+    it 'describes the life list filter' do
+      expect(described_class.new(not_in_life_list: '1').to_s).to eq('a machine not in your life list')
+    end
+
     describe 'combining multiple categories' do
       it 'joins up to 3 active categories into one sentence' do
         bar = FactoryBot.create(:location_type, name: 'Bar')

@@ -11,6 +11,7 @@ module Api
 
       has_scope :by_location_name, :by_machine_name, :by_city_id, :by_city_no_state, :by_at_least_n_machines, :by_at_least_n_machines_city, :by_at_least_n_machines_zone, :by_at_least_n_machines_type, :region, :by_is_stern_army, :regionless_only, :by_ic_active, :by_machine_year_gte, :by_machine_year_lte, :by_payment_type
       has_scope :by_type_id, :by_location_id, :by_machine_id, :by_zone_id, :by_operator_id, :by_machine_single_id, :by_machine_group_id, :by_ipdb_id, :by_opdb_id, :manufacturer, :by_machine_type, :by_machine_display, :by_machine_id_ic, :by_machine_single_id_ic, :by_machine_year, :by_country, :by_state_name, :by_state_id, :by_all_ages, type: :array
+      has_scope :not_in_life_list, only: :within_bounding_box
       rate_limit to: 30, within: 10.minutes, by: :api_token_rate_limit_key, only: [ :suggest, :update ], name: "api_locations_suggest_update"
       # All app installs share one api token, so throttle geocoding per IP to protect the HERE quota.
       rate_limit to: 20, within: 1.minute, by: -> { request.remote_ip }, only: :geocode_lat_lon, name: "api_locations_geocode"
@@ -244,6 +245,7 @@ module Api
       param :by_operator_id, Integer, desc: "Operator ID to search by", required: false
       param :by_ic_active, :boolean, desc: "Send only locations that have at least one machine that is tagged as Stern Insider Connected", required: false
       param :user_faved, Integer, desc: "User ID of Faved Locations", required: false
+      param :not_in_life_list, Integer, desc: "User ID. Send only locations that have at least one machine that is not in this user's life list", required: false
       param :by_ipdb_id, Integer, desc: "IPDB ID to find in locations. Multiple IDs can be chained together like by_ipdb_id[]=4565&by_ipdb_id[]=2345.", required: false
       param :by_opdb_id, Integer, desc: "OPDB ID to find in locations. Multiple IDs can be chained together like by_opdb_id[]=4565&by_opdb_id[]=2345.", required: false
       param :by_at_least_n_machines, Integer, desc: "Only locations with N or more machines", required: false

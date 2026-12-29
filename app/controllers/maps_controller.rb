@@ -1,4 +1,5 @@
 class MapsController < ApplicationController
+  # not_in_life_list is left out: alone it matches most of the world, so the map opens nearby instead
   MAP_FILTER_PARAMS = %i[
     address by_machine_id by_machine_single_id by_machine_group_id by_machine_name by_location_name by_location_id
     user_faved by_city_name by_city_id by_state_name by_city_no_state by_country by_at_least_n_machines
@@ -11,6 +12,7 @@ class MapsController < ApplicationController
   before_action :normalize_machine_lookup_params
   has_scope :by_location_name, :by_at_least_n_machines, :user_faved, :by_city_name, :by_city_no_state, :by_ic_active, :by_machine_year_gte, :by_machine_year_lte, :by_payment_type, :by_machine_name, :by_is_stern_army
   has_scope :by_type_id, :by_location_id, :by_machine_id, :by_operator_id, :by_machine_single_id, :by_machine_type, :by_machine_display, :manufacturer, :by_country, :by_state_name, :by_machine_id_ic, :by_machine_single_id_ic, :by_all_ages, :by_machine_year, type: :array
+  has_scope(:not_in_life_list) { |controller, scope| controller.send(:life_list_filter_active?) ? scope.not_in_life_list(controller.current_user.id) : scope }
 
   rate_limit to: 100, within: 5.minutes, only: :region, name: "maps_region"
   rate_limit to: 80, within: 1.minute, only: %i[region map operators_autocomplete map_location_data], name: "maps_general"

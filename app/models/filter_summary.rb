@@ -43,6 +43,7 @@ class FilterSummary
       ic_active_fragment,
       all_ages_fragment,
       payment_type_fragment,
+      life_list_fragment,
       operator_fragment,
       zone_fragment,
       geography_fragment
@@ -155,6 +156,10 @@ class FilterSummary
 
   def payment_type_fragment
     "free play" if @params[:by_payment_type].present?
+  end
+
+  def life_list_fragment
+    "a machine not in your life list" if @params[:not_in_life_list].present?
   end
 
   def operator_fragment

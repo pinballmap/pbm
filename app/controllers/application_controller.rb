@@ -271,6 +271,13 @@ class ApplicationController < ActionController::Base
 
   helper_method :user_life_list_machine_ids
 
+  # Always the viewer's own list, so shared links work for whoever opens them
+  def life_list_filter_active?
+    params[:not_in_life_list].present? && user_life_list_machine_ids.any?
+  end
+
+  helper_method :life_list_filter_active?
+
   protected
 
   def default_url_options
