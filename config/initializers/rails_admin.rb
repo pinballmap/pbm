@@ -653,7 +653,18 @@ RailsAdmin.config do |config|
         end
       end
     end
-    export do; end
+    # Also applies to users included in other exports, which region admins can run. Never list tokens here
+    export do
+      field :id
+      field :username
+      %i[email is_super_admin is_machine_admin is_primary_email_contact is_disabled notes admin_title contributor_rank flag created_at updated_at confirmed_at sign_in_count current_sign_in_at last_sign_in_at user_submissions_count num_machines_added num_machines_removed num_locations_suggested num_locations_added num_lmx_comments_left num_msx_scores_added region operator].each do |name|
+        field name do
+          visible do
+            bindings[:view]._current_user.is_super_admin
+          end
+        end
+      end
+    end
     update do; end
   end
   config.model Zone do
