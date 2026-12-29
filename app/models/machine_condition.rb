@@ -1,6 +1,6 @@
 class MachineCondition < ApplicationRecord
   MAX_HISTORY_SIZE_TO_DISPLAY = 8
-  MAX_COMMENT_LENGTH = 2000
+  MAX_COMMENT_LENGTH = 1500
   COMMENT_TOO_LONG_MSG = "Comment is too long (maximum is #{MAX_COMMENT_LENGTH} characters)".freeze
 
   has_paper_trail

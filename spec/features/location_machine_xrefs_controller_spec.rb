@@ -359,8 +359,8 @@ describe LocationMachineXrefsController do
       visit "/#{@region.name}/?by_location_id=#{@location.id}"
       select_machine_to_add(@location.id, @machine_to_add)
 
-      fill_in "add_machine_condition_#{@location.id}", with: 'a' * 2001
-      expect(page).to have_css("#add_new_machine_#{@location.id} .char_counter.red", text: '2001 / 2000 characters')
+      fill_in "add_machine_condition_#{@location.id}", with: 'a' * 1501
+      expect(page).to have_css("#add_new_machine_#{@location.id} .char_counter.red", text: '1501 / 1500 characters')
       click_on 'add'
       sleep 0.5
       expect(LocationMachineXref.where(machine_id: @machine_to_add.id).count).to eq(0)
@@ -557,17 +557,17 @@ describe LocationMachineXrefsController do
       page.find("div#machine_tools_lmx_banner_#{@lmx.id}").click
 
       find("a#edit_condition_#{condition.id}.button").click
-      fill_in 'comment', with: 'a' * 2001
-      expect(page).to have_css("#update_condition_#{condition.id} .char_counter.red", text: '2001 / 2000 characters')
+      fill_in 'comment', with: 'a' * 1501
+      expect(page).to have_css("#update_condition_#{condition.id} .char_counter.red", text: '1501 / 1500 characters')
       click_button 'Update Comment'
 
       page.find("div#machine_condition_lmx_#{@lmx.id}.machine_condition_lmx .add_condition").click
-      fill_in "new_machine_condition_#{@lmx.id}", with: 'b' * 2001
-      expect(page).to have_css("#update_machine_condition_#{@lmx.id} .char_counter.red", text: '2001 / 2000 characters')
+      fill_in "new_machine_condition_#{@lmx.id}", with: 'b' * 1501
+      expect(page).to have_css("#update_machine_condition_#{@lmx.id} .char_counter.red", text: '1501 / 1500 characters')
       page.find("input#save_machine_condition_#{@lmx.id}").click
 
       sleep 0.5
-      expect(find_field("new_machine_condition_#{@lmx.id}").value.length).to eq(2001)
+      expect(find_field("new_machine_condition_#{@lmx.id}").value.length).to eq(1501)
       expect(MachineCondition.pluck(:comment)).to eq([ 'great' ])
     end
 

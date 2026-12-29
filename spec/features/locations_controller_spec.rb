@@ -1436,18 +1436,18 @@ describe LocationsController do
       visit '/portland/?by_location_id=' + @location.id.to_s
 
       find("#location_detail_location_#{@location.id} .meta_image").click
-      expect(page).to have_css('.char_counter', text: '0 / 549 characters')
+      expect(page).to have_css('.char_counter', text: '0 / 1000 characters')
 
-      fill_in("new_desc", with: 'a' * 551)
-      expect(page).to have_css('.char_counter.red', text: '551 / 549 characters')
+      fill_in("new_desc", with: 'a' * 1001)
+      expect(page).to have_css('.char_counter.red', text: '1001 / 1000 characters')
       click_on 'Save'
-      expect(find_field('new_desc').value.length).to eq(551)
+      expect(find_field('new_desc').value.length).to eq(1001)
 
-      fill_in("new_desc", with: 'a' * 549)
-      expect(page).to have_css('.char_counter:not(.red)', text: '549 / 549 characters')
+      fill_in("new_desc", with: 'a' * 1000)
+      expect(page).to have_css('.char_counter:not(.red)', text: '1000 / 1000 characters')
       click_on 'Save'
       expect(page).to_not have_css('#metadata_edit_modal')
-      expect(@location.reload.description).to eq('a' * 549)
+      expect(@location.reload.description).to eq('a' * 1000)
     end
 
     it 'allows users to update a location description - stubbed out spam detection' do

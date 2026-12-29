@@ -3,7 +3,7 @@ class Location < ApplicationRecord
 
   has_paper_trail only: %i[name street city state region zone lat lon is_stern_army]
 
-  MAX_DESCRIPTION_LENGTH = 549
+  MAX_DESCRIPTION_LENGTH = 1000
   NOT_VALUE = "No"
   ALL_AGES_VALUES = [ "Yes", "At Times", NOT_VALUE ]
   PAYMENT_TYPE_VALUES = [ "Free Play", NOT_VALUE ]

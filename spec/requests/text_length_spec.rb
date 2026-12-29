@@ -14,7 +14,7 @@ describe 'text length limits', type: :request do
   end
 
   describe 'machine comments' do
-    let(:long) { 'a' * 2001 }
+    let(:long) { 'a' * 1501 }
 
     it 'does not add the machine when its comment is too long' do
       expect { post '/api/v1/location_machine_xrefs.json', params: @auth.merge(machine_id: @machine.id, location_id: @location.id, condition: long) }.to_not change(LocationMachineXref, :count)
@@ -37,17 +37,17 @@ describe 'text length limits', type: :request do
     end
 
     it 'accepts a comment at the limit' do
-      post '/api/v1/location_machine_xrefs.json', params: @auth.merge(machine_id: @machine.id, location_id: @location.id, condition: 'a' * 2000)
-      expect(MachineCondition.last.comment.length).to eq(2000)
+      post '/api/v1/location_machine_xrefs.json', params: @auth.merge(machine_id: @machine.id, location_id: @location.id, condition: 'a' * 1500)
+      expect(MachineCondition.last.comment.length).to eq(1500)
     end
   end
 
   describe 'suggested locations' do
     it 'rejects long fields without saving or emailing' do
-      params = @auth.merge(region_id: @region.id, location_name: 'a' * 256, location_street: 'street', location_machines: 'foo', location_comments: 'b' * 550)
+      params = @auth.merge(region_id: @region.id, location_name: 'a' * 256, location_street: 'street', location_machines: 'foo', location_comments: 'b' * 1001)
 
       expect { post '/api/v1/locations/suggest.json', params: params }.to_not have_enqueued_job
-      expect(errors).to eq('Name is too long (maximum is 255 characters), Comments is too long (maximum is 549 characters)')
+      expect(errors).to eq('Name is too long (maximum is 255 characters), Comments is too long (maximum is 1000 characters)')
       expect(SuggestedLocation.count).to eq(0)
       expect(UserSubmission.where(submission_type: UserSubmission::SUGGEST_LOCATION_TYPE).count).to eq(0)
     end
