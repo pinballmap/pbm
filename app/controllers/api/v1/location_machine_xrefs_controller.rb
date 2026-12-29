@@ -76,7 +76,7 @@ module Api
       api :POST, "/api/v1/location_machine_xrefs.json", "Find or create a machine at a location"
       param :location_id, Integer, desc: "Location ID to add machine to", required: true
       param :machine_id, Integer, desc: "Machine ID to add to location", required: true
-      param :condition, String, desc: "Notes on machine's condition", required: false
+      param :condition, String, desc: "Notes on machine's condition (max #{MachineCondition::MAX_COMMENT_LENGTH} characters)", required: false
       formats [ "json" ]
       def create
         return unless (user = require_api_user)
@@ -87,6 +87,7 @@ module Api
         status_code = 200
 
         return return_response("Failed to find machine", "errors") if machine_id.zero? || location_id.zero? || !Machine.exists?(machine_id) || !Location.exists?(location_id)
+        return return_response(MachineCondition::COMMENT_TOO_LONG_MSG, "errors") if MachineCondition.comment_too_long?(condition)
 
         lmx = LocationMachineXref.unscoped.where([ "location_id = ? and machine_id = ?", location_id, machine_id ]).where.not(deleted_at: nil).where(deleted_at: 7.days.ago..Time.current).order(updated_at: :desc).first
 
@@ -122,11 +123,12 @@ module Api
 
       api :PUT, "/api/v1/location_machine_xrefs/:id.json", "Update a machine's condition at a location"
       param :id, Integer, desc: "LMX id", required: true
-      param :condition, String, desc: "Notes on machine's condition", required: true
+      param :condition, String, desc: "Notes on machine's condition (max #{MachineCondition::MAX_COMMENT_LENGTH} characters)", required: true
       formats [ "json" ]
       def update
         lmx = LocationMachineXref.find(params[:id])
         return unless (user = require_api_user)
+        return return_response(MachineCondition::COMMENT_TOO_LONG_MSG, "errors") if MachineCondition.comment_too_long?(params[:condition])
 
         lmx.update_condition(
           params[:condition],

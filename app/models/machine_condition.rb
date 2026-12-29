@@ -1,5 +1,7 @@
 class MachineCondition < ApplicationRecord
   MAX_HISTORY_SIZE_TO_DISPLAY = 8
+  MAX_COMMENT_LENGTH = 2000
+  COMMENT_TOO_LONG_MSG = "Comment is too long (maximum is #{MAX_COMMENT_LENGTH} characters)".freeze
 
   has_paper_trail
 
@@ -8,6 +10,12 @@ class MachineCondition < ApplicationRecord
   has_one :location, through: :location_machine_xref
   has_one :machine, through: :location_machine_xref
   strip_attributes
+
+  validates :comment, text_length: { maximum: MAX_COMMENT_LENGTH }
+
+  def self.comment_too_long?(comment)
+    TextLengthValidator.too_long?(comment, MAX_COMMENT_LENGTH)
+  end
 
   after_create :create_user_submission
 

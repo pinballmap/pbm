@@ -37,7 +37,7 @@ module Api
       param :location_zone, String, desc: "Machine operator of new location", required: false
       param :location_all_ages, String, desc: "Whether the location is all ages. One of 'Yes', 'At Times', and 'No'", required: false
       param :location_payment_type, String, desc: "Whether the location is free to play. The only accepted value is 'Free Play'", required: false
-      param :location_comments, String, desc: "Comments", required: false
+      param :location_comments, String, desc: "Comments (max #{Location::MAX_DESCRIPTION_LENGTH} characters)", required: false
       param :place_id, String, desc: "Google Maps Place ID", required: false
       param :location_machines, String, desc: "List of machines at new location", required: false
       param :location_machines_ids, String, desc: "List of machine ids at new location", required: false
@@ -53,7 +53,8 @@ module Api
         region = nil
         region = Region.find(params["region_id"]) unless params[:region_id].blank?
 
-        send_new_location_notification(params, region, user)
+        error = send_new_location_notification(params, region, user)
+        return return_response(error, "errors") if error
 
         return_response("Thanks for your submission! We'll review and add it soon. Be patient!", "msg")
       rescue ActiveRecord::RecordNotFound
@@ -149,7 +150,7 @@ module Api
 
       api :PUT, "/api/v1/locations/:id.json", "Update attributes on a location"
       param :id, Integer, desc: "ID of location", required: true
-      param :description, String, desc: "Description of location", required: false
+      param :description, String, desc: "Description of location (max #{Location::MAX_DESCRIPTION_LENGTH} characters)", required: false
       param :website, String, desc: "Website of location", required: false
       param :phone, String, desc: "Phone number of location", required: false
       param :location_type, Integer, desc: "ID of location type", required: false

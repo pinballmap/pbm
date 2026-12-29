@@ -1432,6 +1432,24 @@ describe LocationsController do
       expect(@location.reload.description).to eq(nil)
     end
 
+    it 'keeps a description that is too long in the form, with a character count' do
+      visit '/portland/?by_location_id=' + @location.id.to_s
+
+      find("#location_detail_location_#{@location.id} .meta_image").click
+      expect(page).to have_css('.char_counter', text: '0 / 549 characters')
+
+      fill_in("new_desc", with: 'a' * 551)
+      expect(page).to have_css('.char_counter.red', text: '551 / 549 characters')
+      click_on 'Save'
+      expect(find_field('new_desc').value.length).to eq(551)
+
+      fill_in("new_desc", with: 'a' * 549)
+      expect(page).to have_css('.char_counter:not(.red)', text: '549 / 549 characters')
+      click_on 'Save'
+      expect(page).to_not have_css('#metadata_edit_modal')
+      expect(@location.reload.description).to eq('a' * 549)
+    end
+
     it 'allows users to update a location description - stubbed out spam detection' do
       visit '/portland/?by_location_id=' + @location.id.to_s
 
@@ -1503,22 +1521,6 @@ describe LocationsController do
 
       expect(@location.reload.description).to eq('coooool')
       expect(@location.date_last_updated).to eq(Date.today)
-    end
-
-    it 'truncates descriptions to 550 characters' do
-      visit '/portland/?by_location_id=' + @location.id.to_s
-
-      string_that_is_too_large = <<HERE
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Phasellus efficitur porta dui vel eleifend. Maecenas pulvinar varius euismod. Curabitur luctus diam quis pulvinar facilisis. Suspendisse eu felis sit amet eros cursus aliquam. Proin sit amet posuere. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Phasellus efficitur porta dui vel eleifend. Maecenas pulvinar varius euismod. Curabitur luctus diam quis pulvinar facilisis. Suspendisse eu felis sit amet eros cursus aliquam. Proin sit amet posuere. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-HERE
-
-      find("#location_detail_location_#{@location.id} .meta_image").click
-      fill_in("new_desc", with: string_that_is_too_large)
-      click_on 'Save'
-
-      sleep 1
-
-      expect(@location.reload.description).to eq('Lorem ipsum dolor sit amet, consectetur adipiscing elit. Phasellus efficitur porta dui vel eleifend. Maecenas pulvinar varius euismod. Curabitur luctus diam quis pulvinar facilisis. Suspendisse eu felis sit amet eros cursus aliquam. Proin sit amet posuere. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Phasellus efficitur porta dui vel eleifend. Maecenas pulvinar varius euismod. Curabitur luctus diam quis pulvinar facilisis. Suspendisse eu felis sit amet eros cursus aliquam. Proin sit amet posuere. Lorem ipsum dolor sit amet, consect')
     end
   end
 end

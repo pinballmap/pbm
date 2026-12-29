@@ -3,6 +3,7 @@ class Location < ApplicationRecord
 
   has_paper_trail only: %i[name street city state region zone lat lon is_stern_army]
 
+  MAX_DESCRIPTION_LENGTH = 549
   NOT_VALUE = "No"
   ALL_AGES_VALUES = [ "Yes", "At Times", NOT_VALUE ]
   PAYMENT_TYPE_VALUES = [ "Free Play", NOT_VALUE ]
@@ -261,14 +262,15 @@ class Location < ApplicationRecord
   end
 
   def update_description(new_description)
-    old_description = description
-    self.description = new_description.slice(0, 549)
+    unchanged = new_description.gsub("\r\n", "\n") == description.to_s.gsub("\r\n", "\n")
 
-    if !description.match?(%r{http(s?)://})
-      @updates.push("Changed location description to " + description)
-    else
-      self.description = old_description
+    if new_description.match?(%r{http(s?)://})
       @validation_errors.push("Location descriptions cannot include http. Please try again. ")
+    elsif !unchanged && TextLengthValidator.too_long?(new_description, MAX_DESCRIPTION_LENGTH)
+      @validation_errors.push("Location description is too long (maximum is #{MAX_DESCRIPTION_LENGTH} characters)")
+    else
+      self.description = new_description
+      @updates.push("Changed location description to " + description)
     end
   end
 

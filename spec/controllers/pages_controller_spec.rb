@@ -128,6 +128,15 @@ describe PagesController, type: :controller do
 
       expect { post 'contact_sent', params: { region: 'portland', contact_name: 'foo', contact_email: 'bar', contact_msg: 'baz', security_question: 'dunno' } }.to_not have_enqueued_job
     end
+
+    it 'should not send an email if the body is too long' do
+      expect { post 'contact_sent', params: { region: 'portland', contact_email: 'bar', contact_msg: 'a' * 5001, security_question: 'pinball' } }.to_not have_enqueued_job
+      expect(flash.now[:alert]).to eq(ApplicationController::CONTACT_MESSAGE_TOO_LONG_MSG)
+    end
+
+    it 'should count a line break as one character' do
+      expect { post 'contact_sent', params: { region: 'portland', contact_email: 'bar', contact_msg: "a\r\n" * 2500, security_question: 'pinball' } }.to have_enqueued_job
+    end
   end
 
   describe 'global contact_sent (no region)' do

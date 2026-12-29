@@ -33,7 +33,7 @@
               %ul.pl_0
                 %li.msg.h_auto
                   %label{for: "api_token_requested_use"} Planned use:
-                  %textarea{name: "api_token[requested_use]", id: "api_token_requested_use", class: "text w_400", required: true}
+                  %textarea{name: "api_token[requested_use]", id: "api_token_requested_use", class: "text w_400", required: true, data: { char_limit: ApiToken::MAX_REQUESTED_USE_LENGTH }}
                 %li.submit{style: "clear:both;"}
                   %input{type: "submit", value: "Request API Token", class: "submit_button"}
         - else

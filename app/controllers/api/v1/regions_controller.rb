@@ -81,7 +81,7 @@ module Api
 
       api :POST, "/api/v1/regions/contact.json", "Contact regional administrator"
       description "Send a message to the admins for a region"
-      param :message, String, desc: "Message to admins", required: true
+      param :message, String, desc: "Message to admins (max #{MAX_CONTACT_MESSAGE_LENGTH} characters)", required: true
       param :region_id, Integer, desc: "ID of the region to send a message to", required: false
       param :lat, String, desc: "Latitude", required: false
       param :lon, String, desc: "Longitude", required: false
@@ -102,6 +102,8 @@ module Api
           return_response("A message (and email if not logged in) is required.", "errors")
           return
         end
+
+        return return_response(CONTACT_MESSAGE_TOO_LONG_MSG, "errors") if contact_message_too_long?(params["message"])
 
         send_admin_notification(params, region, user)
         return_response("Thanks for the message.", "msg")

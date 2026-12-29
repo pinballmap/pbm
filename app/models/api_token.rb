@@ -1,11 +1,12 @@
 class ApiToken < ApplicationRecord
   DISABLED_REASONS = %w[regenerated revoked denied account_deleted].freeze
+  MAX_REQUESTED_USE_LENGTH = 5000
 
   belongs_to :user
   belongs_to :approved_by, class_name: "User", foreign_key: "approved_by_user_id", optional: true
   belongs_to :disabled_by, class_name: "User", foreign_key: "disabled_by_user_id", optional: true
 
-  validates :requested_use, presence: true
+  validates :requested_use, presence: true, text_length: { maximum: MAX_REQUESTED_USE_LENGTH }
   validates :token, uniqueness: true, allow_nil: true
   validates :disabled_reason, inclusion: { in: DISABLED_REASONS }, allow_nil: true
   validate :token_present_when_approved

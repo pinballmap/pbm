@@ -42,7 +42,7 @@
                 %input{:type => "text", :name => "contact_email", :params => "contact_email", :class => "text w_400", required: true}
             %li.msg.h_auto
               %label{:for => "contact_msg"} Message:
-              %textarea{:type => "text", :name => "contact_msg", :params => "contact_msg", :class => "text w_400", required: true}
+              %textarea{:type => "text", :name => "contact_msg", :params => "contact_msg", :class => "text w_400", required: true, data: { char_limit: ApplicationController::MAX_CONTACT_MESSAGE_LENGTH }}
             - if !user_signed_in?
               %li
                 %span.red Security Question (required)

@@ -2,7 +2,9 @@ class ApplicationController < ActionController::Base
   FILTERING_REQUIRED_MSG = "Filtering is required for this action. Please provide a filter when using this endpoint.".freeze
   AUTH_REQUIRED_MSG = "Authentication is required for this action. If you are using the app, you may need to confirm your account (see the email from us) or log out and back in.".freeze
   ACCOUNT_DISABLED_MSG = "account_disabled".freeze
-  COUNTRIES_WITHOUT_STATE = %w[AT BE DE EE GB FI FR HK HR HU NL NO PL PT NZ RO SI SE].freeze
+  MAX_CONTACT_MESSAGE_LENGTH = 5000
+  CONTACT_MESSAGE_TOO_LONG_MSG = "Your message is too long. Please keep it under #{MAX_CONTACT_MESSAGE_LENGTH} characters.".freeze
+  COUNTRIES_WITHOUT_STATE =%w[AT BE DE EE GB FI FR HK HR HU NL NO PL PT NZ RO SI SE].freeze
   rate_limit to: 60, within: 1.minute, if: lambda { |req| req.bot? }, name: "bot"
 
   include Pagy::Method
@@ -65,6 +67,7 @@ class ApplicationController < ActionController::Base
     server_name + subject
   end
 
+  # Returns an error message if the suggestion was rejected for its length
   def send_new_location_notification(params, region, user = nil)
     user_info = " by #{user.username} (#{user.email})"
 
@@ -118,10 +121,18 @@ class ApplicationController < ActionController::Base
 
     sl = SuggestedLocation.create(region_id: region&.id, name: params["location_name"], street: street || params["location_street"], city: city || params["location_city"], state: submitted_state, zip: zip || params["location_zip"], country: params["location_country"], phone: params["location_phone"], website: params["location_website"], location_type: location_type, operator: operator, zone: zone, comments: params["location_comments"], machines: machine_name_list, place_id: params["place_id"], lat: lat, lon: lon, user_inputted_address: user_inputted_address, user_id: user.id, all_ages: params["location_all_ages"], payment_type: params["location_payment_type"])
 
+    too_long = sl.errors.select { |error| error.type == :too_long }.map(&:full_message)
+    return too_long.join(", ") if too_long.any?
+
     AdminMailer.with(to_users: ENV.fetch("EMAIL_ADMIN", "admin@pinballmap.com"), cc_users: Array(User.all.select(&:is_super_admin).map(&:email)) + Array(region&.users&.map(&:email)), subject: add_host_info_to_subject("Pinball Map - New location#{region ? ' (' + region.full_name + ')' : ''} - #{params['location_name']}"), location_name: params["location_name"], location_street: params["location_street"], location_city: params["location_city"], location_state: params["location_state"], location_zip: params["location_zip"], location_country: params["location_country"], location_phone: params["location_phone"], location_website: params["location_website"], location_type: location_type ? location_type.name : "", operator: operator ? operator.name : "", zone: zone ? zone.name : "", location_comments: params["location_comments"], location_machines: machine_name_list, location_all_ages: params["location_all_ages"], location_payment_type: params["location_payment_type"], admin_notes: sl.admin_notes, place_id: params["place_id"], remote_ip: request.remote_ip, headers: request.headers["AppVersion"], user_agent: request.user_agent, user_info: user_info, user_email: user.email).send_new_location_notification.deliver_later
 
     UserSubmission.create(region_id: region&.id, submission_type: UserSubmission::SUGGEST_LOCATION_TYPE, submission: body, user_id: user.id)
     User.increment_counter(:num_locations_suggested, user.id)
+    nil
+  end
+
+  def contact_message_too_long?(message)
+    TextLengthValidator.too_long?(message, MAX_CONTACT_MESSAGE_LENGTH)
   end
 
   def send_admin_notification(params, region, user = nil)

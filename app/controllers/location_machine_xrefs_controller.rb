@@ -16,8 +16,9 @@ class LocationMachineXrefsController < ApplicationController
     machine = Machine.find(params["add_machine_by_id_#{location.id}"])
     ic_enabled = machine.ic_eligible ? ic_enabled_param(location.id) : nil
     condition = params["machine_condition_#{location.id}"].presence
+    return head :unprocessable_content if MachineCondition.comment_too_long?(condition)
 
-    lmx = LocationMachineXref.unscoped.where([ "location_id = ? and machine_id = ?", location.id, machine.id ]).where.not(deleted_at: nil).where(deleted_at: 7.days.ago..Time.current).order(updated_at: :desc).first
+    lmx =LocationMachineXref.unscoped.where([ "location_id = ? and machine_id = ?", location.id, machine.id ]).where.not(deleted_at: nil).where(deleted_at: 7.days.ago..Time.current).order(updated_at: :desc).first
 
     if lmx
       lmx.deleted_at = nil
@@ -64,6 +65,7 @@ class LocationMachineXrefsController < ApplicationController
     lmx = LocationMachineXref.find(id)
 
     condition = params["new_machine_condition_#{id}".to_sym]
+    return head :unprocessable_content if MachineCondition.comment_too_long?(condition)
 
     if condition.match?(/<a href/)
       lmx

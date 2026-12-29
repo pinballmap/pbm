@@ -5,6 +5,11 @@ class SuggestedLocation < ApplicationRecord
   validates_presence_of :name, :street, :machines, on: :create
   validates_presence_of :name, :street, :city, on: :update
 
+  # The limit of these columns in locations
+  MAX_FIELD_LENGTH = 255
+  validates :name, :street, :city, :state, :zip, :country, :phone, :website, :place_id, text_length: { maximum: MAX_FIELD_LENGTH }
+  validates :comments, text_length: { maximum: Location::MAX_DESCRIPTION_LENGTH }
+
   validates :website, format: { with: %r{\Ahttps?://.*\z}m, message: "must begin with http:// or https://" }, if: :website?, on: :update
   validates :name, :street, :city, format: { with: /\A\S.*\z/m, message: "Can't start with a blank" }, on: :update
   validates :lat, :lon, presence: { message: "Latitude/Longitude failed to generate. Please double check address and try again, or manually enter the lat/lon" }, on: :update

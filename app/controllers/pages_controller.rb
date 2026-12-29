@@ -23,6 +23,11 @@ class PagesController < ApplicationController
     user = current_user.nil? ? nil : current_user
     return if is_bot? || params["contact_msg"].blank? || (!user && params["contact_email"].blank?) || params["contact_msg"].match?(/vape/) || params["contact_msg"].match?(/seo/)
 
+    if contact_message_too_long?(params["contact_msg"])
+      flash.now[:alert] = CONTACT_MESSAGE_TOO_LONG_MSG
+      return
+    end
+
     if user
       @contact_thanks = "Thanks for contacting us. We reply to nearly every message. Check your SPAM folder or whitelist admin@pinballmap.com".freeze
       send_admin_notification({ email: params["contact_email"], name: params["contact_name"], message: params["contact_msg"] }, @region, user)
@@ -106,10 +111,13 @@ class PagesController < ApplicationController
   end
 
   def submitted_new_location
-    @submit_thanks = "Review can take 0-7 days. Do not re-submit or remind us (unless it's opening day).".freeze
+    error = send_new_location_notification(params, @region, current_user)
 
-    user = current_user
-    send_new_location_notification(params, @region, user)
+    if error
+      flash.now[:alert] = "Your suggestion was not submitted. #{error}. Please go back and try again."
+    else
+      @submit_thanks = "Review can take 0-7 days. Do not re-submit or remind us (unless it's opening day).".freeze
+    end
   end
 
   def suggest_new_location

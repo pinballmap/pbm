@@ -147,6 +147,11 @@ describe Api::V1::RegionsController, type: :request do
       expect(JSON.parse(response.body)['errors']).to eq('A message (and email if not logged in) is required.')
     end
 
+    it 'errors when the message is too long' do
+      expect { post '/api/v1/regions/contact.json', params: { region_id: @la.id.to_s, email: 'email', message: 'a' * 5001 } }.to_not have_enqueued_job
+      expect(JSON.parse(response.body)['errors']).to eq(ApplicationController::CONTACT_MESSAGE_TOO_LONG_MSG)
+    end
+
     it 'emails region admins with incoming message and account info if logged in' do
       expect { post '/api/v1/regions/contact.json', params: { region_id: @la.id.to_s, message: 'message', user_email: 'foo@bar.test', user_token: '1G8_s7P-V-4MGojaKD7a' }, headers: { HTTP_USER_AGENT: 'cleOS' } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with('AdminMailer', 'send_admin_notification', 'deliver_now', { params: { name: nil, email: nil, message: 'message', user_name: 'ssw', user_email: 'foo@bar.test', to_users: 'admin@pinballmap.com', cc_users: [ 'portland@admin.test', 'la@admin.test' ], subject: 'Pinball Map - Message (Los Angeles) from ssw', remote_ip: '127.0.0.1', headers: nil, user_agent: 'cleOS' }, args: [] })
     end

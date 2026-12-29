@@ -355,6 +355,23 @@ describe LocationMachineXrefsController do
       expect(UserSubmission.where(submission_type: UserSubmission::NEW_CONDITION_TYPE).count).to eq(1)
     end
 
+    it 'counts a long comment instead of cutting it off, and does not add the machine until it is shortened' do
+      visit "/#{@region.name}/?by_location_id=#{@location.id}"
+      select_machine_to_add(@location.id, @machine_to_add)
+
+      fill_in "add_machine_condition_#{@location.id}", with: 'a' * 2001
+      expect(page).to have_css("#add_new_machine_#{@location.id} .char_counter.red", text: '2001 / 2000 characters')
+      click_on 'add'
+      sleep 0.5
+      expect(LocationMachineXref.where(machine_id: @machine_to_add.id).count).to eq(0)
+
+      fill_in "add_machine_condition_#{@location.id}", with: 'Great shape'
+      expect(page).to_not have_css("#add_new_machine_#{@location.id} .char_counter")
+      click_on 'add'
+      sleep 1
+      expect(LocationMachineXref.find_by(machine_id: @machine_to_add.id).machine_conditions.first.comment).to eq('Great shape')
+    end
+
     it 'clears the machine selection and its details after adding a machine' do
       machine = FactoryBot.create(:machine, name: 'Stern IC Machine', opdb_img: '/public/favicon.ico', ic_eligible: true)
 
@@ -530,6 +547,28 @@ describe LocationMachineXrefsController do
       page.find("div#machine_tools_lmx_banner_#{@lmx.id}").click
 
       expect(page).to_not have_selector('a#edit_condition_' + @lmx.machine_conditions.first.id.to_s + '.button')
+    end
+
+    it 'counts long comments instead of cutting them off, when adding or editing' do
+      @lmx.update_condition('great', { user_id: @user.id })
+      condition = @lmx.machine_conditions.first
+
+      visit '/map/?by_location_id=' + @lmx.location.id.to_s
+      page.find("div#machine_tools_lmx_banner_#{@lmx.id}").click
+
+      find("a#edit_condition_#{condition.id}.button").click
+      fill_in 'comment', with: 'a' * 2001
+      expect(page).to have_css("#update_condition_#{condition.id} .char_counter.red", text: '2001 / 2000 characters')
+      click_button 'Update Comment'
+
+      page.find("div#machine_condition_lmx_#{@lmx.id}.machine_condition_lmx .add_condition").click
+      fill_in "new_machine_condition_#{@lmx.id}", with: 'b' * 2001
+      expect(page).to have_css("#update_machine_condition_#{@lmx.id} .char_counter.red", text: '2001 / 2000 characters')
+      page.find("input#save_machine_condition_#{@lmx.id}").click
+
+      sleep 0.5
+      expect(find_field("new_machine_condition_#{@lmx.id}").value.length).to eq(2001)
+      expect(MachineCondition.pluck(:comment)).to eq([ 'great' ])
     end
 
     it 'does not save conditions with <a href in it' do

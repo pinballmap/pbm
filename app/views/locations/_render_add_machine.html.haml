@@ -10,7 +10,7 @@
     %img{:alt => 'backglass image', :class => 'backglass_img', :id => "add_machine_backglass_img_#{l.id}"}
   %div{:id => "add_machine_already_listed_#{l.id}", :class => 'add_machine_already_listed', :style => 'display: none;'}
   %div{:style => 'margin: 10px;'}
-    = text_area_tag "machine_condition_#{l.id}", nil, placeholder: 'You can also include a machine comment...', class: 'add_machine_condition_input', id: "add_machine_condition_#{l.id}", rows: 3, style: 'display: none;'
+    = text_area_tag "machine_condition_#{l.id}", nil, placeholder: 'You can also include a machine comment...', class: 'add_machine_condition_input', id: "add_machine_condition_#{l.id}", rows: 3, data: { char_limit: MachineCondition::MAX_COMMENT_LENGTH }, style: 'display: none;'
   %div{:id => "add_machine_ic_prompt_#{l.id}", :class => 'add_machine_ic_prompt', :style => 'display: none;'}
     %span.add_machine_ic_question Does this machine have Stern Insider Connected enabled?
     %label
@@ -58,7 +58,7 @@
       if (!machineId) {
         $('#add_machine_backglass_preview_#{l.id}').hide();
         $('#add_machine_backglass_img_#{l.id}').attr('src', '');
-        $('#add_machine_condition_#{l.id}').hide().val('');
+        $('#add_machine_condition_#{l.id}').hide().val('').trigger('input');
         $('#add_machine_ic_prompt_#{l.id}').hide();
         return;
       }
@@ -73,7 +73,7 @@
         if (data.already_at_location) {
           $('#add_machine_backglass_preview_#{l.id}').hide();
           $('#add_machine_backglass_img_#{l.id}').attr('src', '');
-          $('#add_machine_condition_#{l.id}').hide().val('');
+          $('#add_machine_condition_#{l.id}').hide().val('').trigger('input');
           $('#add_machine_ic_prompt_#{l.id}').hide();
           $('#add_machine_submit_wrapper_#{l.id}').hide();
           $('#add_machine_already_listed_#{l.id}').text(machineName + ' is already listed at this location.').show();

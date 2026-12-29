@@ -7,7 +7,7 @@ module Api
 
       api :PUT, "/api/v1/machine_conditions/:id.json", "Update attributes on a machine condition"
       param :id, Integer, desc: "ID of the machine condition you want to update", required: true
-      param :comment, String, desc: "Updated condition", required: true
+      param :comment, String, desc: "Updated condition (max #{MachineCondition::MAX_COMMENT_LENGTH} characters)", required: true
       formats [ "json" ]
       def update
         machine_condition = MachineCondition.find(params[:id])
@@ -16,6 +16,8 @@ module Api
         return unless (user = require_api_user)
 
         if machine_condition.user == user
+          return return_response(MachineCondition::COMMENT_TOO_LONG_MSG, "errors") if MachineCondition.comment_too_long?(params[:comment])
+
           machine_condition.update({ comment: params[:comment] })
 
           if us

@@ -18,6 +18,7 @@ class MachineConditionsController < ApplicationController
   def update
     mcx = MachineCondition.find(params[:id])
     return head :ok unless current_user.id == mcx.user_id
+    return head :unprocessable_content if MachineCondition.comment_too_long?(params[:comment])
 
     us = UserSubmission.find_by(machine_condition_id: mcx.id)
 

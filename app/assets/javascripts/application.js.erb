@@ -1141,6 +1141,23 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 });
 
+// Unlike maxlength, this doesn't silently cut off pasted text.
+// Without a .char_counter in the markup, one is added when the text gets close to the limit
+$(document).on('input', 'textarea[data-char-limit]', function () {
+  var limit = Number(this.dataset.charLimit);
+  var length = Array.from(this.value).length;
+  var tooLong = length > limit;
+  this.setCustomValidity(tooLong ? 'Please shorten this to ' + limit + ' characters or fewer. It is ' + length + '.' : '');
+
+  var nearLimit = length >= limit * 0.9;
+  if (nearLimit && !$(this).siblings('.char_counter').length) {
+    $('<div class="metadata_field_tip char_counter near_limit_only"></div>').insertAfter(this);
+  }
+  var counter = $(this).siblings('.char_counter');
+  counter.text(length + ' / ' + limit + ' characters').toggleClass('red bold', tooLong);
+  counter.filter('.near_limit_only').toggle(nearLimit);
+});
+
 $(document).on('click', '.copy_icon', function () {
   var val = $(this).data('copy');
   navigator.clipboard.writeText(val).then(function () {

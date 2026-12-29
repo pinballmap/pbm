@@ -35,7 +35,8 @@
         Note: this selection is used for data management, but will not be displayed in the location details
     .metadata_field
       = label_tag "Location Description: "
-      = text_area_tag "new_desc", (l.description.to_s == '') ? '' : l.description, :cols => 20, :rows => 3, :class => 'edit_mode', :placeholder => 'Hours; type of payment system(s) they use (door fee, cash, cards); accessibility issues'
+      = text_area_tag "new_desc", (l.description.to_s == '') ? '' : l.description, :cols => 20, :rows => 3, :class => 'edit_mode', :placeholder => 'Hours; type of payment system(s) they use (door fee, cash, cards); accessibility issues', :data => { :char_limit => Location::MAX_DESCRIPTION_LENGTH }
+      %div.metadata_field_tip.char_counter== #{l.description.to_s.gsub("\r\n", "\n").length} / #{Location::MAX_DESCRIPTION_LENGTH} characters
 
 :javascript
   $('.not_option_select').each(function () {
@@ -46,6 +47,9 @@
   });
 
   $('#update_metadata_#{l.id}').submit(function () {
+    // The Save button submits with jQuery, which skips the browser's validation
+    if (!this.reportValidity()) return false;
+
     $('#metadata_edit_modal_body').html(loadingHTML());
 
     var form = $(this);

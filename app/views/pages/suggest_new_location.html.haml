@@ -14,33 +14,33 @@
               %li
                 %label{:for => "location_name"} Location Name:
                 #location_name_wrapper{data: {lat: @region&.lat&.to_f, lon: @region&.lon&.to_f}}
-                  %input{type: "text", id: "location_name", name: "location_name", class: "text", autocomplete: "off", role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": "place_suggestions"}
+                  %input{type: "text", id: "location_name", name: "location_name", class: "text", autocomplete: "off", role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": "place_suggestions", maxlength: SuggestedLocation::MAX_FIELD_LENGTH}
                   %ul#place_suggestions{role: "listbox", style: "display:none;"}
                 %span#location_name_error.error{style: "display:none;"} Please fill in this field.
               %li
                 %label{:for => "location_street"} Street:
-                %input{:type => "text", id: "location_street", :name => "location_street", :params => "location_street", :class => "text", required: true}
+                %input{:type => "text", id: "location_street", :name => "location_street", :params => "location_street", :class => "text", required: true, maxlength: SuggestedLocation::MAX_FIELD_LENGTH}
               %li
                 %label{:for => "location_city"} City:
-                %input{:type => "text", id:"location_city", :name => "location_city", :params => "location_city", :class => "text"}
+                %input{:type => "text", id:"location_city", :name => "location_city", :params => "location_city", :class => "text", maxlength: SuggestedLocation::MAX_FIELD_LENGTH}
               %li
                 %label{:for => "location_state"} State:
                 - if @states.size > 0
                   = select_tag :location_state, options_for_select(@states)
                 - else
-                  %input{:type => "text", id:"location_state", :name => "location_state", :params => "location_state", :class => "text"}
+                  %input{:type => "text", id:"location_state", :name => "location_state", :params => "location_state", :class => "text", maxlength: SuggestedLocation::MAX_FIELD_LENGTH}
               %li
                 %label{:for => "location_zip"} Zip:
-                %input{:type => "text",  id:"location_zip", :name => "location_zip", :params => "location_zip", :class => "text"}
+                %input{:type => "text",  id:"location_zip", :name => "location_zip", :params => "location_zip", :class => "text", maxlength: SuggestedLocation::MAX_FIELD_LENGTH}
               %li
                 %label{:for => "location_country"} Country:
                 = country_select('suggested_location', 'location_country', {include_blank: true}, {id:"location_country", name: 'location_country'})
               %li
                 %label{:for => "location_phone"} Phone:
-                %input{:type => "text", id:"location_phone", :name => "location_phone", :params => "location_phone", :class => "text"}
+                %input{:type => "text", id:"location_phone", :name => "location_phone", :params => "location_phone", :class => "text", maxlength: SuggestedLocation::MAX_FIELD_LENGTH}
               %li
                 %label{:for => "location_website"} Website:
-                %input{:type => "text", id:"location_website", :name => "location_website", :params => "location_website", :class => "text"}
+                %input{:type => "text", id:"location_website", :name => "location_website", :params => "location_website", :class => "text", maxlength: SuggestedLocation::MAX_FIELD_LENGTH}
               %li
                 %label{:for => "location_type"} Location Type:
                 = select_tag :location_type, options_for_select(@location_types)
@@ -63,7 +63,8 @@
               .clear
               %li.textbox
                 %label{:for => "location_comments"} Location Description:
-                %textarea{:type => "text", :name => "location_comments", :params => "location_comments", :class => "text", :placeholder => 'OPENING DATE; hours; type of payment system(s) they use (door fee, cash, cards); accessibility issues'}
+                %textarea{:type => "text", :name => "location_comments", :params => "location_comments", :class => "text", :placeholder => 'OPENING DATE; hours; type of payment system(s) they use (door fee, cash, cards); accessibility issues', :data => { :char_limit => Location::MAX_DESCRIPTION_LENGTH }}
+                %div.metadata_field_tip.char_counter== 0 / #{Location::MAX_DESCRIPTION_LENGTH} characters
               %li.machines_textinput
                 .input_title_row
                   %label{:for => "location_type"} Machines:

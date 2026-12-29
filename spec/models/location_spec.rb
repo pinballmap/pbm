@@ -377,11 +377,25 @@ Changed location type to bar to quarterworld
       HERE
     end
 
-    it 'truncates location description to 549 characters' do
+    it 'rejects a location description over 549 characters' do
       u = FactoryBot.create(:user, username: 'ssw', email: 'yeah@ok.test')
-      @l.update_metadata(u, description: '1' * 600)
+      @l.update_metadata(u, description: 'original')
 
-      expect(@l.description.size).to eq(549)
+      values, type = @l.update_metadata(u, description: '1' * 550)
+
+      expect(type).to eq('errors')
+      expect(values).to include('Location description is too long (maximum is 549 characters)')
+      expect(@l.reload.description).to eq('original')
+    end
+
+    it 'allows other updates when an old description is over the limit and unchanged' do
+      u = FactoryBot.create(:user, username: 'ssw', email: 'yeah@ok.test')
+      @l.update_column(:description, "1\n" * 300)
+
+      _, type = @l.update_metadata(u, description: "1\r\n" * 300, all_ages: 'Yes')
+
+      expect(type).to eq('location')
+      expect(@l.reload.all_ages).to eq('Yes')
     end
 
     it 'updates all_ages and payment_type and records them in the submission' do
