@@ -1461,11 +1461,6 @@ CREATE TABLE public.users (
     reset_password_token character varying(255),
     remember_token character varying(255),
     remember_created_at timestamp without time zone,
-    sign_in_count integer DEFAULT 0,
-    current_sign_in_at timestamp without time zone,
-    last_sign_in_at timestamp without time zone,
-    current_sign_in_ip character varying(255),
-    last_sign_in_ip character varying(255),
     created_at timestamp without time zone,
     updated_at timestamp without time zone,
     region_id integer,
@@ -3059,6 +3054,7 @@ ALTER TABLE ONLY public.solid_queue_scheduled_executions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261230130000'),
 ('20261216120000'),
 ('20261114120000'),
 ('20261028130000'),
