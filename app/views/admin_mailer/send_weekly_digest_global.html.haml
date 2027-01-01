@@ -46,6 +46,8 @@
       %br
       #{pluralize(number_with_precision(@life_list_machines_added_count, precision: 0, delimiter: ","), "machine")} added to life lists
       %br
+      #{pluralize(number_with_precision(@locations_saved_count, precision: 0, delimiter: ","), "location")} saved
+      %br
       #{pluralize(number_with_precision(@user_submissions_count, precision: 0, delimiter: ","), "user submission")} total
       %br
       #{pluralize(@new_users_count, "new user")} joined
