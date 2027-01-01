@@ -3,10 +3,14 @@ require 'spec_helper'
 RSpec.describe AdminMailer, type: :mailer do
   describe 'send_weekly_digest_global' do
     it 'should send an email' do
-      email = AdminMailer.with(user: 'foo@bar.test', machines_count: 1, locations_count: 1, machineless_locations: [ 'Sassy House' ], suggested_locations_count: 1, locations_added_count: 1, locations_deleted_count: 1, machine_comments_count: 1, machines_added_count: 1, machines_removed_count: 1, pictures_added_count: 1, pictures_removed_count: 1, contact_messages_count: 1).send_weekly_digest_global
+      email = AdminMailer.with(user: 'foo@bar.test', machines_count: 1, locations_count: 1, machineless_locations: [ 'Sassy House' ], suggested_locations_count: 1, locations_added_count: 1, locations_deleted_count: 1, machine_comments_count: 1, machines_added_count: 1, machines_removed_count: 1, pictures_added_count: 1, pictures_removed_count: 1, contact_messages_count: 1, life_list_machines_added_count: 1234).send_weekly_digest_global
 
       assert_emails 1 do
         email.deliver_now
+      end
+
+      [ email.html_part, email.text_part ].each do |part|
+        expect(part.body.to_s).to include('1,234 machines added to life lists')
       end
 
       assert_equal [ 'admin@pinballmap.com' ], email.from

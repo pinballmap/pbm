@@ -351,6 +351,12 @@ describe Region do
 
       FactoryBot.create(:user_submission, region_id: @region.id, submission_type: UserSubmission::IC_TOGGLE_TYPE)
 
+      life_list_user = User.find_by(username: 'new_user_01')
+      FactoryBot.create(:user_machine_xref, user: life_list_user)
+      FactoryBot.create(:user_machine_xref, user: life_list_user)
+      FactoryBot.create(:user_machine_xref, user: life_list_user, created_at: Date.today - 2.week)
+
+      expect(Region.generate_weekly_global_email_body[:life_list_machines_added_count]).to eq(2)
       expect(Region.generate_weekly_global_email_body[:machineless_locations]).to eq([ 'Another Region Location (Portland, OR)', 'Empty Location (Troy, OR)', 'Another Empty Location (Rochester, OR)' ])
       expect(Region.generate_weekly_global_email_body[:suggested_locations_count]).to eq(2)
       expect(Region.generate_weekly_global_email_body[:locations_added_count]).to eq(3)

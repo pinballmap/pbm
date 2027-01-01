@@ -21,6 +21,7 @@ List of Empty Locations:
 #{pluralize(@location_metadata_count, "location metadata")} updated
 #{pluralize(@locations_confirmed_count, "location")} confirmed
 #{pluralize(@ic_toggles_count, "Insider Connected toggle")}
+#{pluralize(number_with_precision(@life_list_machines_added_count, precision: 0, delimiter: ","), "machine")} added to life lists
 #{pluralize(number_with_precision(@user_submissions_count, precision: 0, delimiter: ","), "user submission")} total
 #{pluralize(@new_users_count, "new user")} joined
 

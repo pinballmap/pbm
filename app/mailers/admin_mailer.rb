@@ -18,6 +18,7 @@ class AdminMailer < ApplicationMailer
     @location_metadata_count = params[:location_metadata_count]
     @locations_confirmed_count = params[:locations_confirmed_count]
     @ic_toggles_count = params[:ic_toggles_count]
+    @life_list_machines_added_count = params[:life_list_machines_added_count]
     @user_submissions_count = params[:user_submissions_count]
     @new_users_count = params[:new_users_count]
 
