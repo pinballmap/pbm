@@ -160,21 +160,24 @@ class User < ApplicationRecord
     user_machine_xrefs.pluck(:machine_id)
   end
 
-  def profile_life_list_stats
+  def profile_life_list_stats(machine_id: nil)
     life_list = UserMachineXref
       .where(user: self)
       .joins(:machine)
       .select("user_machine_xrefs.id AS umx_id, user_machine_xrefs.machine_id, machines.name AS machine_name, machines.year AS machine_year, machines.manufacturer AS machine_manufacturer")
       .order("machines.name")
+    life_list = life_list.where(machine_id: machine_id) if machine_id
 
-    scores_by_machine = MachineScoreXref
+    user_scores = MachineScoreXref
       .where(user: self)
       .where.not(score: nil)
-      .order("score DESC")
-      .group_by(&:machine_id)
+      .order(score: :desc, id: :asc)
+    user_scores = user_scores.where(machine_id: machine_id) if machine_id
+    scores_by_machine = user_scores.group_by(&:machine_id)
 
     life_list.map do |entry|
-      scores = scores_by_machine[entry.machine_id]&.map(&:score) || []
+      score_records = scores_by_machine[entry.machine_id] || []
+      scores = score_records.map(&:score)
       result = {
         umx_id: entry.umx_id,
         machine_id: entry.machine_id,
@@ -185,7 +188,8 @@ class User < ApplicationRecord
         result.merge!(
           average: (scores.sum.to_f / scores.size).round,
           count: scores.size,
-          list: scores
+          list: scores,
+          scores: score_records.map { |msx| { id: msx.id, score: msx.score, created_at: msx.created_at } }
         )
       end
       result

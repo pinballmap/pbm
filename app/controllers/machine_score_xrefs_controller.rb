@@ -1,5 +1,6 @@
 class MachineScoreXrefsController < ApplicationController
-  include ActionView::Helpers::NumberHelper
+  SCORE_TOO_LARGE = "Number is too large. Please enter a valid score.".freeze
+
   has_scope :region
   before_action :authenticate_user!, except: %i[index new]
   rate_limit to: 80, within: 2.minutes, only: :create, name: "msx_create"
@@ -48,6 +49,12 @@ class MachineScoreXrefsController < ApplicationController
         redirect_to add_score_path, alert: "Failed to save score."
       end
     end
+  rescue RangeError
+    if params[:location_machine_xref_id].present?
+      render json: { errors: SCORE_TOO_LARGE }, status: :unprocessable_content
+    else
+      redirect_to add_score_path, alert: SCORE_TOO_LARGE
+    end
   end
 
   def index
@@ -72,30 +79,14 @@ class MachineScoreXrefsController < ApplicationController
     msx = MachineScoreXref.find(params[:id])
     return head :ok unless current_user.id == msx.user_id
 
-    us = UserSubmission.find_by(machine_score_xref_id: msx.id)
+    score = params[:score].to_s.gsub(/[^0-9]/, "")
 
-    score = params[:score]
+    return if score.to_i.zero?
 
-    return if score.blank?
-
-    score.gsub!(/[^0-9]/, "")
-
-    return if score.blank? || score.to_i.zero?
-
-    if us
-      us.high_score = score
-      us.submission = "#{us.user_name} added a high score of #{number_with_precision(score, precision: 0, delimiter: ',')} on #{us.machine_name} at #{us.location_name} in #{us.city_name}" if us.user_name.present? && us.machine_name.present? && us.location_name.present? && us.city_name.present?
-      us.save
-    end
-
-    msx.update(machine_score_xref_params)
+    msx.update_score_and_submission(score)
 
     head :ok
-  end
-
-  private
-
-  def machine_score_xref_params
-    params.permit(:score, :location_machine_xref_id)
+  rescue RangeError
+    render json: { errors: SCORE_TOO_LARGE }, status: :unprocessable_content
   end
 end

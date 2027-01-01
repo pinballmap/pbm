@@ -1,7 +1,6 @@
 module Api
   module V1
     class MachineScoreXrefsController < BaseController
-      include ActionView::Helpers::NumberHelper
       skip_before_action :verify_authenticity_token
 
       before_action :allow_cors
@@ -110,18 +109,18 @@ module Api
       formats [ "json" ]
       def update
         high_score = MachineScoreXref.find(params[:id])
-        us = UserSubmission.find_by(machine_score_xref_id: high_score[:id])
 
         return unless (user = require_api_user)
 
         if high_score.user == user
-          high_score.update({ score: params[:score] })
+          score = params[:score].to_s.gsub(/[^0-9]/, "")
 
-          if us
-            us.high_score = params[:score]
-            us.submission = "#{us.user_name} added a high score of #{number_with_precision(params[:score], precision: 0, delimiter: ',')} on #{us.machine_name} at #{us.location_name} in #{us.city_name}" if us.user_name.present? && us.machine_name.present? && us.location_name.present? && us.city_name.present?
-            us.save
+          if score.to_i.zero?
+            return_response("Score can not be blank and must be a numeric value", "errors")
+            return
           end
+
+          high_score.update_score_and_submission(score)
 
           return_response("Successfully updated high score", "high_score")
         else
@@ -129,6 +128,8 @@ module Api
         end
       rescue ActiveRecord::RecordNotFound
         return_response("Failed to find high score", "errors")
+      rescue RangeError
+        return_response("Number is too large. Please enter a valid score.", "errors")
       end
 
       api :DESTROY, "/api/v1/machine_score_xrefs/:id.json", "Destroy a single high score"

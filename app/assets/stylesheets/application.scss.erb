@@ -69,6 +69,7 @@ button,
   --metadata_card_bg: #ededfc;
   --last_updated_bg: #efe9f0;
   --life_list_icon: #917c6f;
+  --timestamp: #7a6e8f;
 }
 .matchplay_dark {
   display: none;
@@ -97,15 +98,15 @@ button,
     --lightpurple: #413244;
     --medgrey: #E0D6E0;
     --darkgrey: #CAC3CA;
-    --black: #f9f2fa;
+    --black: #f3e9f0;
     --white: #1d1c1d;
-    --ahref: #f9f2fa;
+    --ahref: #f3e9f0;
     --dark: #f5f5ff;
     --shadow: rgba(7 9 12 / 0.7);
     --lookup: #ffffff;
     --buttons: #ac9fc7;
     --border: #88788a;
-    --machinename: #f9f2fa;
+    --machinename: #f3e9f0;
     --explore: #dfdaf0;
     --mask: rgba(90, 100, 117, 0.4);
     --splashtile: url(<%= asset_path 'PPM-SplashTile-BW-Simple.png' %>) repeat;
@@ -116,6 +117,7 @@ button,
     --metadata_card_bg: #303041;
     --last_updated_bg: #413244;
     --life_list_icon: #000000;
+    --timestamp: #aaa3b5;
   }
 }
 
@@ -159,6 +161,7 @@ html[data-theme="light"] {
   --metadata_card_bg: #ededfc;
   --last_updated_bg: #efe9f0;
   --life_list_icon: #917c6f;
+  --timestamp: #7a6e8f;
 }
 
 html[data-theme="dark"] {
@@ -181,15 +184,15 @@ html[data-theme="dark"] {
   --lightpurple: #413244;
   --medgrey: #E0D6E0;
   --darkgrey: #CAC3CA;
-  --black: #f9f2fa;
+  --black: #f3e9f0;
   --white: #1d1c1d;
-  --ahref: #f9f2fa;
+  --ahref: #f3e9f0;
   --dark: #f5f5ff;
   --shadow: rgba(7 9 12 / 0.7);
   --lookup: #ffffff;
   --buttons: #ac9fc7;
   --border: #88788a;
-  --machinename: #f9f2fa;
+  --machinename: #f3e9f0;
   --explore: #dfdaf0;
   --mask: rgba(90, 100, 117, 0.4);
   --splashtile: url(<%= asset_path 'PPM-SplashTile-BW-Simple.png' %>) repeat;
@@ -200,6 +203,7 @@ html[data-theme="dark"] {
   --metadata_card_bg: #303041;
   --last_updated_bg: #413244;
   --life_list_icon: #000000;
+  --timestamp: #aaa3b5;
 }
 
 /* nunito-regular - latin */
@@ -2236,7 +2240,7 @@ span.man_year {
 .address_name {
   font-size: 16px;
   line-height: 24px;
-  color: #988cac;
+  color: var(--timestamp);
 }
 
 span.machine_year_man {
@@ -2514,7 +2518,7 @@ span.machine_condition_text {
 
 .machine_condition_new_line span.machine_condition_date {
   margin: 0 0 0 8px;
-  color: #988cac;
+  color: var(--timestamp);
   font-family: $italic;
 }
 
@@ -3405,7 +3409,7 @@ div.last_updated {
 
 .last_updated_date {
   font-family: $italic;
-  color: #988cac;
+  color: var(--timestamp);
 }
 
 span.last_updated_username a {
@@ -3481,7 +3485,6 @@ input.score {
 .fave_location + .fave_location_tooltip,
 .permalink + .permalink_tooltip,
 .comment_edited_asterisk + .comment_edited_tooltip,
-.score_edited_asterisk + .score_edited_tooltip,
 .life_list_indicator + .life_list_indicator_tooltip {
   visibility: hidden;
   line-height: 14px;
@@ -3496,8 +3499,7 @@ input.score {
   text-align: center;
 }
 
-.comment_edited_asterisk + .comment_edited_tooltip,
-.score_edited_asterisk + .score_edited_tooltip {
+.comment_edited_asterisk + .comment_edited_tooltip {
   margin-left: 0;
   margin-top: 50px;
 }
@@ -3510,7 +3512,6 @@ input.score {
 .fave_location + .fave_location_tooltip::after,
 .permalink + .permalink_tooltip::after,
 .comment_edited_asterisk + .comment_edited_tooltip::after,
-.score_edited_asterisk + .score_edited_tooltip::after,
 .life_list_indicator + .life_list_indicator_tooltip::after {
   content: "";
   position: absolute;
@@ -3522,8 +3523,7 @@ input.score {
   width: 180px;
 }
 
-.comment_edited_asterisk:hover + .comment_edited_tooltip,
-.score_edited_asterisk:hover + .score_edited_tooltip {
+.comment_edited_asterisk:hover + .comment_edited_tooltip {
   visibility: visible;
   width: 220px;
 }
@@ -3537,10 +3537,9 @@ input.score {
   height: 26px;
 }
 
-.comment_edited_asterisk,
-.score_edited_asterisk {
+.comment_edited_asterisk {
   cursor: default;
-  color: #988cac;
+  color: var(--timestamp);
 }
 
 .desc_show_location {
@@ -3753,7 +3752,7 @@ input.score {
 }
 
 .activity_date {
-  color: #988cac;
+  color: var(--timestamp);
 }
 
 #activity_filter, .activity_filter {
@@ -4499,7 +4498,7 @@ li span.state_name {
 
 .high_score_date {
   font-family: $italic;
-  color: #988cac;
+  color: var(--timestamp);
 }
 
 .column .sub_nav_item {
@@ -4518,6 +4517,51 @@ span.stats_list span {
   font-size: 16px;
   color: var(--darkgrey);
   display: block;
+}
+
+.life_list_score,
+.life_list_score_form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.life_list_score {
+  padding-left: 5px;
+  min-height: 32px;
+}
+
+div.stats_list div.life_list_score span.high_score_date {
+  font-size: 14px;
+  color: var(--timestamp);
+}
+
+.life_list_score_form input {
+  width: 150px;
+}
+
+.life_list_score_form .save_button,
+.life_list_score_form .cancel_button {
+  margin: 0;
+}
+
+.life_list_score_button {
+  background: none;
+  border: none;
+  padding: 4px;
+  line-height: 0;
+  cursor: pointer;
+  opacity: .7;
+}
+
+.life_list_score_button:hover,
+.life_list_score_button:focus-visible {
+  opacity: 1;
+}
+
+.life_list_score_button img {
+  width: 20px;
 }
 
 div.score_list span.score_meta {

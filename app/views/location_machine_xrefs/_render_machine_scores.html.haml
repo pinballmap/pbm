@@ -33,12 +33,8 @@
             %span.high_score="#{number_with_delimiter(msx.score, :delimiter => ",")}"
             .clear
             %div.high_score_author
-              - if !msx.updated_at.nil?
-                %span.high_score_date= msx.updated_at.strftime("%b %d, %Y")
-                - if msx.updated_at != msx.created_at
-                  %span.score_edited_asterisk *
-                  %span.score_edited_tooltip
-                    Score has been edited
+              - if !msx.created_at.nil?
+                %span.high_score_date= msx.created_at.strftime("%b %d, %Y")
               %a.ml_8.update_high_score_button.button{:id => "edit_high_score_#{msx.id}"} edit
               = form_tag machine_score_xref_path(id: msx.id), :id => "remove_high_score_#{msx.id}", :method => 'delete' do
                 = submit_tag 'delete', :class => 'delete_high_score_button'
@@ -108,5 +104,5 @@
                     =image_tag("/flags/#{msx.user.flag}.png", :class => "user_icon user_flag", :alt => "#{msx.user.flag} flag")
               - else
                 DELETED USER
-              - if !msx.updated_at.nil?
-                %span.high_score_date{:style => "margin-left: 8px;"}= msx.updated_at.strftime("%b %d, %Y")
+              - if !msx.created_at.nil?
+                %span.high_score_date{:style => "margin-left: 8px;"}= msx.created_at.strftime("%b %d, %Y")

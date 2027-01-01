@@ -1,0 +1,11 @@
+- formatted_score = number_with_precision(score[:score], precision: 0, delimiter: ',')
+%div.life_list_score{data: { url: machine_score_xref_path(score[:id]), score: formatted_score }}
+  - if label
+    %span.bold= label
+  %span= formatted_score
+  - if score[:created_at]
+    %span.high_score_date= score[:created_at].strftime('%b %d, %Y')
+  %button.life_list_score_button.edit_life_list_score{type: 'button', title: 'Edit score'}
+    = image_tag('icons/lead-pencil.svg', alt: "Edit score #{formatted_score}")
+  %button.life_list_score_button.delete_life_list_score{type: 'button', title: 'Delete score'}
+    = image_tag('icons/trash-can-outline.svg', alt: "Delete score #{formatted_score}")

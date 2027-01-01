@@ -250,6 +250,32 @@ describe Api::V1::MachineScoreXrefsController, type: :request do
       expect(owned_high_score.reload.score).to eq(200)
     end
 
+    it 'strips formatting and updates the submission text of a locationless score' do
+      machine = FactoryBot.create(:machine, name: 'Solo Machine')
+      msx = FactoryBot.create(:machine_score_xref, user: @user, machine: machine, location_machine_xref: nil, score: 100)
+      msx.create_user_submission
+
+      put "/api/v1/machine_score_xrefs/#{msx.id}.json", params: { user_email: 'foo@bar.test', user_token: '1G8_s7P-V-4MGojaKD7a', score: '1,234' }
+
+      expect(msx.reload.score).to eq(1234)
+      submission = UserSubmission.find_by(machine_score_xref_id: msx.id)
+      expect(submission.high_score).to eq(1234)
+      expect(submission.submission).to include('added a high score of 1,234 on Solo Machine')
+    end
+
+    it 'rejects blank, non-numeric, and too-large scores' do
+      msx = FactoryBot.create(:machine_score_xref, user: @user, score: 100)
+
+      { '' => 'Score can not be blank and must be a numeric value',
+        'abc' => 'Score can not be blank and must be a numeric value',
+        '9223372036854775808' => 'Number is too large. Please enter a valid score.' }.each do |score, error|
+        put "/api/v1/machine_score_xrefs/#{msx.id}.json", params: { user_email: 'foo@bar.test', user_token: '1G8_s7P-V-4MGojaKD7a', score: score }
+
+        expect(JSON.parse(response.body)['errors']).to eq(error)
+        expect(msx.reload.score).to eq(100)
+      end
+    end
+
     it 'does not update when you do not own the high score' do
       @evil_user = FactoryBot.create(:user, id: 222, email: 'yeah@ok.test', authentication_token: '123', username: 'sass')
       owned_high_score = FactoryBot.create(:machine_score_xref, user: @user, score: 100)

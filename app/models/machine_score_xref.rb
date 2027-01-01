@@ -35,6 +35,16 @@ class MachineScoreXref < ApplicationRecord
     end
   end
 
+  def update_score_and_submission(new_score)
+    update(score: new_score)
+
+    us = UserSubmission.find_by(machine_score_xref_id: id)
+    return unless us
+
+    formatted_score = number_with_precision(score, precision: 0, delimiter: ",")
+    us.update(high_score: score, submission: us.submission&.sub(/added a high score of [\d,]+/, "added a high score of #{formatted_score}"))
+  end
+
   def username
     user&.username
   end

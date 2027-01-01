@@ -109,33 +109,7 @@
           %input#life_list_filter{type: 'text', placeholder: 'Filter machines...', style: 'width: 80%; margin: 0 auto 15px; display: block; padding: 6px 10px; font-size: 15px;'}
           %div.stats_list
             - @life_list_stats.each do |entry|
-              %div.life_list_entry{id: "life_list_entry_#{entry[:umx_id]}"}
-                %div.machine_name_container.mtb_15
-                  %div.machine_name
-                    #{entry[:machine_name]}
-                    = " "
-                    %span.machine_year_man #{entry[:machine_year_man]}
-                  - if current_user && current_user.id == @user.id && entry[:count].nil?
-                    = form_tag user_machine_xref_path(entry[:umx_id]), method: :delete, class: 'remove_life_list_form', data: { machine_name: entry[:machine_name] } do
-                      %button.remove_machine_button{type: 'submit'}
-                        = image_tag('icons/trash-can-outline.svg', alt: 'Remove Machine')
-                - if entry[:list].present?
-                  %div.scores_container.mlr_10.mb_20
-                    %span.font18
-                      %span.bold.inline Highest score:
-                      #{number_with_precision(entry[:list].first, precision: 0, delimiter: ',')}
-                    - if entry[:count] > 1
-                      %span.pt_10.bold
-                        All scores:
-                      - entry[:list].each do |score|
-                        %span{:style => "padding-left: 5px"}
-                          #{number_with_precision(score, precision: 0, delimiter: ',')}
-                      %span.pt_10
-                        %span.bold.inline Average:
-                        #{number_with_precision(entry[:average], precision: 0, delimiter: ',')}
-                      %span.pt_10
-                        %span.bold.inline Count:
-                        #{number_with_precision(entry[:count], precision: 0, delimiter: ',')}
+              = render partial: 'users/life_list_entry', locals: { entry: entry, own_profile: current_user&.id == @user.id }
         - else
           %div.ml_8.font16 No machines or scores to list yet
 
@@ -188,7 +162,7 @@
       });
     });
 
-    $('.remove_life_list_form').submit(function() {
+    $('#life_list_section').on('submit', '.remove_life_list_form', function() {
       var form = $(this);
       if (confirm('Remove "' + form.data('machine-name') + '" from your Life List?')) {
         $.post(form.attr('action'), form.serialize(), function() {
@@ -197,7 +171,65 @@
       }
       return false;
     });
+
+    $('#life_list_section').on('click', '.edit_life_list_score', function() {
+      var row = $(this).closest('.life_list_score');
+      var form = $('<form class="life_list_score_form">' +
+        '<input type="text" inputmode="numeric" class="edit_mode" aria-label="Score">' +
+        '<button type="submit" class="save_button">Save</button>' +
+        '<button type="button" class="cancel_button">Cancel</button>' +
+        '</form>');
+      form.find('input').val(row.data('score'));
+      row.children().hide();
+      row.append(form);
+      form.find('input').trigger('focus');
+    });
+
+    $('#life_list_section').on('input', '.life_list_score_form input', function() {
+      var digits = this.value.replace(/\D/g, '').replace(/^0+/, '');
+      this.value = digits.replace(/\B(?=(\d{3})+$)/g, ',');
+    });
+
+    $('#life_list_section').on('click', '.life_list_score_form .cancel_button', function() {
+      var row = $(this).closest('.life_list_score');
+      row.find('.life_list_score_form').remove();
+      row.children().show();
+    });
+
+    $('#life_list_section').on('submit', '.life_list_score_form', function() {
+      var score = $(this).find('input').val().replace(/\D/g, '');
+      if (score) {
+        changeLifeListScore($(this).closest('.life_list_score'), 'PUT', { score: score });
+      }
+      return false;
+    });
+
+    $('#life_list_section').on('click', '.delete_life_list_score', function() {
+      var row = $(this).closest('.life_list_score');
+      if (confirm('Delete your score of ' + row.data('score') + '?')) {
+        changeLifeListScore(row, 'DELETE', {});
+      }
+    });
   });
+  function changeLifeListScore (row, method, data) {
+    var entry = row.closest('.life_list_entry');
+    var buttons = row.find('button').prop('disabled', true);
+    $.ajax({
+      url: row.data('url'),
+      type: method,
+      data: data,
+      headers: { 'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content') }
+    }).done(function() {
+      $.get(entry.data('url'), function(html) {
+        entry.replaceWith(html);
+      }).fail(function() {
+        location.reload();
+      });
+    }).fail(function(xhr) {
+      buttons.prop('disabled', false);
+      alert((xhr.responseJSON && xhr.responseJSON.errors) || 'Something went wrong. Please try again.');
+    });
+  }
   function formatMachineOption (state) {
     if (!state.id) { return state.text; }
     return renderMachineOptionWithLifeListIcon(state.text, lifeListMachineIds.has(parseInt(state.id, 10)));

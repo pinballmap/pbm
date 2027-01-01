@@ -42,6 +42,19 @@ describe UserMachineXrefsController, type: :controller do
     end
   end
 
+  describe 'show' do
+    it "only finds the current user's own entries" do
+      login(@user)
+      umx = FactoryBot.create(:user_machine_xref, user: @user, machine: @machine)
+      other_umx = FactoryBot.create(:user_machine_xref, user: FactoryBot.create(:user), machine: @machine)
+
+      get 'show', params: { id: umx.id }
+      expect(response).to be_successful
+
+      expect { get 'show', params: { id: other_umx.id } }.to raise_error(ActiveRecord::RecordNotFound)
+    end
+  end
+
   describe 'destroy' do
     before(:each) do
       @umx = FactoryBot.create(:user_machine_xref, user: @user, machine: @machine)

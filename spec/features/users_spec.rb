@@ -157,6 +157,66 @@ describe UsersController do
       expect(page).to have_content("Average: 1,500,000")
     end
 
+    describe 'editing and deleting scores' do
+      before(:each) do
+        @machine = FactoryBot.create(:machine, name: 'Machine One')
+        FactoryBot.create(:user_machine_xref, user: @user, machine: @machine)
+        removed_lmx = FactoryBot.create(:location_machine_xref, location: FactoryBot.create(:location), machine: @machine)
+        @removed_machine_score = FactoryBot.create(:machine_score_xref, user: @user, location_machine_xref: removed_lmx, machine: @machine, score: 2000000)
+        @locationless_score = FactoryBot.create(:machine_score_xref, user: @user, location_machine_xref: nil, machine: @machine, score: 1000000)
+        removed_lmx.update_column(:deleted_at, Time.current)
+      end
+
+      it 'edits a score and refreshes the machine entry' do
+        visit "/users/#{@user.id}/profile"
+
+        find(".life_list_score[data-url='/machine_score_xrefs/#{@locationless_score.id}'] .edit_life_list_score").click
+        find('.life_list_score_form input').set('4000000')
+        find('.life_list_score_form .save_button').click
+
+        expect(page).to have_content('Highest score: 4,000,000')
+        expect(page).to have_content('Average: 3,000,000')
+        expect(@locationless_score.reload.score).to eq(4000000)
+      end
+
+      it 'restores the score when an edit is cancelled' do
+        visit "/users/#{@user.id}/profile"
+
+        first('.edit_life_list_score').click
+        click_button 'Cancel'
+
+        expect(page).to have_no_css('.life_list_score_form')
+        expect(page).to have_css('.edit_life_list_score', count: 2)
+      end
+
+      it 'deletes scores, then lets you remove the machine' do
+        visit "/users/#{@user.id}/profile"
+
+        accept_confirm { find(".life_list_score[data-url='/machine_score_xrefs/#{@removed_machine_score.id}'] .delete_life_list_score").click }
+
+        expect(page).to have_content("Highest score:\n1,000,000")
+        expect(page).to have_no_content('All scores:')
+
+        accept_confirm { find('.delete_life_list_score').click }
+
+        expect(page).to have_no_content('Highest score:')
+        expect(MachineScoreXref.count).to eq(0)
+
+        accept_confirm { find('.remove_life_list_form button').click }
+
+        expect(page).to have_no_css('.life_list_entry')
+        expect(UserMachineXref.count).to eq(0)
+      end
+
+      it "does not show the buttons on someone else's profile" do
+        login(FactoryBot.create(:user))
+        visit "/users/#{@user.id}/profile"
+
+        expect(page).to have_content('Highest score: 2,000,000')
+        expect(page).to have_no_css('.life_list_score_button')
+      end
+    end
+
     it 'flags machines already on your life list in the add-machine dropdown' do
       machine_on_list = FactoryBot.create(:machine, name: 'Machine On List')
       machine_not_on_list = FactoryBot.create(:machine, name: 'Machine Not On List')

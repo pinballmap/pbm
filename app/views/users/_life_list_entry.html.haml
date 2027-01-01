@@ -1,0 +1,33 @@
+%div.life_list_entry{id: "life_list_entry_#{entry[:umx_id]}", data: { url: user_machine_xref_path(entry[:umx_id]) }}
+  %div.machine_name_container.mtb_15
+    %div.machine_name
+      #{entry[:machine_name]}
+      = " "
+      %span.machine_year_man #{entry[:machine_year_man]}
+    - if own_profile && entry[:count].nil?
+      = form_tag user_machine_xref_path(entry[:umx_id]), method: :delete, class: 'remove_life_list_form', data: { machine_name: entry[:machine_name] } do
+        %button.remove_machine_button{type: 'submit'}
+          = image_tag('icons/trash-can-outline.svg', alt: 'Remove Machine')
+  - if entry[:scores].present?
+    %div.scores_container.mlr_10.mb_20
+      - if own_profile && entry[:count] == 1
+        = render partial: 'users/life_list_score', locals: { score: entry[:scores].first, label: 'Highest score:' }
+      - else
+        %span.font18
+          %span.bold.inline Highest score:
+          #{number_with_precision(entry[:list].first, precision: 0, delimiter: ',')}
+      - if entry[:count] > 1
+        %span.pt_10.bold
+          All scores:
+        - entry[:scores].each do |score|
+          - if own_profile
+            = render partial: 'users/life_list_score', locals: { score: score, label: nil }
+          - else
+            %span{:style => "padding-left: 5px"}
+              #{number_with_precision(score[:score], precision: 0, delimiter: ',')}
+        %span.pt_10
+          %span.bold.inline Average:
+          #{number_with_precision(entry[:average], precision: 0, delimiter: ',')}
+        %span.pt_10
+          %span.bold.inline Count:
+          #{number_with_precision(entry[:count], precision: 0, delimiter: ',')}

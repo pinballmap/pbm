@@ -85,6 +85,14 @@ describe MachineScoreXrefsController, type: :controller do
         expect(flash[:alert]).to be_present
         expect(MachineScoreXref.count).to eq(1)
       end
+
+      it 'redirects with alert for a score that is too large' do
+        post 'create', params: { machine_id: @machine.id, score: '9223372036854775808' }
+
+        expect(response).to redirect_to(add_score_path)
+        expect(flash[:alert]).to be_present
+        expect(MachineScoreXref.count).to eq(1)
+      end
     end
   end
 
@@ -118,6 +126,15 @@ describe MachineScoreXrefsController, type: :controller do
 
       expect(response).to be_successful
       expect(@msx.reload.score).to eq(400)
+    end
+
+    it 'should return an error for a score that is too large' do
+      login(@user)
+
+      post 'update', params: { score: '9223372036854775808', id: @msx.id }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(@msx.reload.score).to eq(300)
     end
 
     it 'should not update a high score or its user submission that you do not own' do

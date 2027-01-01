@@ -827,6 +827,18 @@ describe Api::V1::UsersController, type: :request do
       expect(body['profile_info'].key?('profile_machine_scores_stats')).to be false
     end
 
+    it 'includes score ids alongside the plain score list' do
+      low = FactoryBot.create(:machine_score_xref, user: @user, machine: @machine, location_machine_xref: nil, score: 100)
+      high = FactoryBot.create(:machine_score_xref, user: @user, machine: @machine, location_machine_xref: nil, score: 200)
+
+      get '/api/v1/users/111/profile_info.json', params: { life_list: 1 }
+
+      entry = JSON.parse(response.body)['profile_info']['profile_life_list_stats'].first
+      expect(entry['list']).to eq([ 200, 100 ])
+      expect(entry['scores'].map { |s| s.slice('id', 'score') }).to eq([ { 'id' => high.id, 'score' => 200 }, { 'id' => low.id, 'score' => 100 } ])
+      expect(entry['scores'].first.keys).to eq(%w[id score created_at])
+    end
+
     it 'returns profile_machine_scores_stats when life_list param is absent' do
       get '/api/v1/users/111/profile_info.json'
 

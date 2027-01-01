@@ -208,7 +208,7 @@ Rails.application.routes.draw do
   end
 
   resources :machine_score_xrefs
-  resources :user_machine_xrefs, only: [ :create, :destroy ]
+  resources :user_machine_xrefs, only: [ :show, :create, :destroy ]
   resources :location_picture_xrefs do
     member do
       get :form
