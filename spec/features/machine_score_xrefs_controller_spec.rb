@@ -180,10 +180,8 @@ describe MachineScoreXrefsController do
       visit '/map/?by_location_id=' + @lmx.location.id.to_s
       page.find("div#machine_tools_lmx_banner_#{@lmx.id}").click
 
-      expect(page).to have_selector("input[type=submit][value='delete']")
-
       page.accept_confirm do
-        click_button 'delete'
+        click_button 'Delete score'
       end
 
       sleep 1
@@ -199,7 +197,7 @@ describe MachineScoreXrefsController do
       page.find("div#machine_tools_lmx_banner_#{@lmx.id}").click
 
       expect(page).to have_css(".high_score", text: "100")
-      expect(page).to_not have_selector("input[type=submit][value='delete']")
+      expect(page).to have_no_button('Delete score')
     end
 
     it 'allows you to update a high score if you were the one that entered it' do

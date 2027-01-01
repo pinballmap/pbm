@@ -2465,7 +2465,44 @@ span.machine_year_man {
   line-height: 21px;
 }
 
-.delete_condition_button,
+.edit_icon_button,
+.delete_icon_button {
+  display: block;
+  padding: 4px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--timestamp);
+}
+
+.edit_icon_button {
+  margin-left: 6px;
+}
+
+.edit_icon_button::before,
+.delete_icon_button::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+}
+
+.edit_icon_button::before {
+  -webkit-mask: url(<%= asset_path 'icons/lead-pencil.svg' %>) center / contain no-repeat;
+  mask: url(<%= asset_path 'icons/lead-pencil.svg' %>) center / contain no-repeat;
+}
+
+.delete_icon_button::before {
+  -webkit-mask: url(<%= asset_path 'icons/trash-can-outline.svg' %>) center / contain no-repeat;
+  mask: url(<%= asset_path 'icons/trash-can-outline.svg' %>) center / contain no-repeat;
+}
+
+.edit_icon_button:hover,
+.delete_icon_button:hover {
+  color: var(--darkgrey);
+}
+
 .delete_high_score_button {
   border-width: 0;
   cursor: pointer;
@@ -2480,14 +2517,8 @@ span.machine_year_man {
   text-decoration: underline;
 }
 
-.delete_condition_button:hover,
 .delete_high_score_button:hover {
   color: var(--red);
-}
-
-.update_condition_button,
-.update_high_score_button {
-  color: var(--darkgrey);
 }
 
 img.machine_comment_icon {
@@ -4546,22 +4577,12 @@ div.stats_list div.life_list_score span.high_score_date {
   margin: 0;
 }
 
-.life_list_score_button {
-  background: none;
-  border: none;
-  padding: 4px;
-  line-height: 0;
-  cursor: pointer;
-  opacity: .7;
+.life_list_score .edit_icon_button {
+  margin-left: 0;
 }
 
-.life_list_score_button:hover,
-.life_list_score_button:focus-visible {
-  opacity: 1;
-}
-
-.life_list_score_button img {
-  width: 20px;
+.life_list_score .delete_icon_button {
+  margin-left: -8px;
 }
 
 div.score_list span.score_meta {

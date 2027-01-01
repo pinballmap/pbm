@@ -5,7 +5,5 @@
   %span= formatted_score
   - if score[:created_at]
     %span.high_score_date= score[:created_at].strftime('%b %d, %Y')
-  %button.life_list_score_button.edit_life_list_score{type: 'button', title: 'Edit score'}
-    = image_tag('icons/lead-pencil.svg', alt: "Edit score #{formatted_score}")
-  %button.life_list_score_button.delete_life_list_score{type: 'button', title: 'Delete score'}
-    = image_tag('icons/trash-can-outline.svg', alt: "Delete score #{formatted_score}")
+  %button.edit_icon_button.edit_life_list_score{type: 'button', title: 'Edit score', aria: { label: "Edit score #{formatted_score}" }}
+  %button.delete_icon_button.delete_life_list_score{type: 'button', title: 'Delete score', aria: { label: "Delete score #{formatted_score}" }}

@@ -213,7 +213,7 @@ describe UsersController do
         visit "/users/#{@user.id}/profile"
 
         expect(page).to have_content('Highest score: 2,000,000')
-        expect(page).to have_no_css('.life_list_score_button')
+        expect(page).to have_no_css('.edit_life_list_score, .delete_life_list_score')
       end
     end
 

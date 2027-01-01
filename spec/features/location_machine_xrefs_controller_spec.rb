@@ -500,10 +500,8 @@ describe LocationMachineXrefsController do
       visit '/map/?by_location_id=' + @lmx.location.id.to_s
       page.find("div#machine_tools_lmx_banner_#{@lmx.id}").click
 
-      expect(page).to have_selector("input[type=submit][value='delete']")
-
       page.accept_confirm do
-        click_button 'delete'
+        click_button 'Delete comment'
       end
 
       sleep 1
@@ -518,7 +516,8 @@ describe LocationMachineXrefsController do
       visit '/map/?by_location_id=' + @lmx.location.id.to_s
       page.find("div#machine_tools_lmx_banner_#{@lmx.id}").click
 
-      expect(page).to_not have_selector("input[type=submit][value='delete']")
+      expect(page).to have_css('.machine_condition', text: 'great')
+      expect(page).to have_no_button('Delete comment')
     end
 
     it 'allows you to update a machine condition if you were the one that entered it' do

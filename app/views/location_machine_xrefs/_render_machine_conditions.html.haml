@@ -34,9 +34,9 @@
             %span.comment_edited_tooltip
               Comment has been edited
         - if current_user && (mcx.user_id == current_user.id)
-          %a.ml_8.update_condition_button.button{:id => "edit_condition_#{mcx.id}"} edit
+          %a.edit_icon_button.button{:id => "edit_condition_#{mcx.id}", :href => '#', :title => 'Edit comment', :aria => { :label => 'Edit comment' }}
           = form_tag machine_condition_path(id: mcx.id), :id => "remove_condition_#{mcx.id}", :method => 'delete' do
-            = submit_tag 'delete', :class => 'delete_condition_button'
+            %button.delete_icon_button{:type => 'submit', :title => 'Delete comment', :aria => { :label => 'Delete comment' }}
       - if mcx.user && lmx.location.operator_id.present? && lmx.location.operator_id == mcx.user.operator_id
         = image_tag('icons/wrench.svg', :class => 'meta_icon user_operator')
         %span.italic.font14 Operator: #{lmx.location.operator.name}
