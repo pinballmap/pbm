@@ -1,0 +1,6 @@
+- if !user_signed_in?
+  = hidden_field_tag :spam_check_token, Rails.application.message_verifier(:form_spam_check).generate(Time.current.to_i, expires_in: 1.day), id: nil
+  -# Honeypot: the name is meaningless and the field isn't displayed so that autofill leaves it alone
+  %div{:style => "display:none;"}
+    %label{:for => "pbm_extra"} Leave this blank
+    %input{:type => "text", :name => "pbm_extra", :id => "pbm_extra", :tabindex => "-1", :autocomplete => "off", "data-1p-ignore" => "true", "data-lpignore" => "true", "data-bwignore" => "true"}

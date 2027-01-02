@@ -26,6 +26,7 @@
       %p== To submit a new location, use the #{link_to 'Suggest Location form', map_location_suggest_path}.
       #contact_maker.pb_10
         = form_tag global_contact_sent_path, :method => 'post' do
+          = render 'shared/form_spam_checks'
           %ul.pl_0
             - if !user_signed_in?
               %li

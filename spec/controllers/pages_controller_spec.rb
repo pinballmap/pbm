@@ -81,14 +81,20 @@ describe PagesController, type: :controller do
     end
   end
 
+  # The CSRF, honeypot and timing checks are covered in spec/requests/contact_form_spec.rb
+  def spam_check_token
+    Rails.application.message_verifier(:form_spam_check).generate(1.minute.ago.to_i)
+  end
+
   describe 'contact_sent' do
     before(:each) do
       @user = FactoryBot.create(:user, username: 'ssw', email: 'yeah@ok.test')
     end
+
     it 'should send an email if the body is not blank' do
       logout
 
-      expect { post 'contact_sent', params: { region: 'portland', contact_name: 'foo', contact_email: 'bar', contact_msg: 'baz', security_question: 'pinball' } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with('AdminMailer', 'send_admin_notification', 'deliver_now', { params: { name: 'foo', email: 'bar', message: 'baz', user_name: nil, user_email: nil, to_users: 'admin@pinballmap.com', cc_users: [ 'super_admin@bar.test', 'foo@bar.test' ], subject: 'Pinball Map - Message (Portland) from foo', remote_ip: '0.0.0.0', headers: nil, user_agent: 'Rails Testing' }, args: [] })
+      expect { post 'contact_sent', params: { region: 'portland', contact_name: 'foo', contact_email: 'bar', contact_msg: 'baz', security_question: 'pinball', spam_check_token: spam_check_token } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with('AdminMailer', 'send_admin_notification', 'deliver_now', { params: { name: 'foo', email: 'bar', message: 'baz', user_name: nil, user_email: nil, to_users: 'admin@pinballmap.com', cc_users: [ 'super_admin@bar.test', 'foo@bar.test' ], subject: 'Pinball Map - Message (Portland) from foo', remote_ip: '0.0.0.0', headers: nil, user_agent: 'Rails Testing' }, args: [] })
     end
 
     it 'should include user info if you are logged in' do
@@ -100,27 +106,23 @@ describe PagesController, type: :controller do
     it 'email should notify if it was sent from the staging server' do
       @request.host = 'pbmstaging.com'
 
-      expect { post 'contact_sent', params: { region: 'portland', contact_name: 'foo', contact_email: 'bar', contact_msg: 'baz', security_question: 'pinball' } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with('AdminMailer', 'send_admin_notification', 'deliver_now', { params: { name: 'foo', email: 'bar', message: 'baz', user_name: nil, user_email: nil, to_users: 'admin@pinballmap.com', cc_users: [ 'super_admin@bar.test', 'foo@bar.test' ], subject: '(STAGING) Pinball Map - Message (Portland) from foo', remote_ip: '0.0.0.0', headers: nil, user_agent: 'Rails Testing' }, args: [] })
+      expect { post 'contact_sent', params: { region: 'portland', contact_name: 'foo', contact_email: 'bar', contact_msg: 'baz', security_question: 'pinball', spam_check_token: spam_check_token } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with('AdminMailer', 'send_admin_notification', 'deliver_now', { params: { name: 'foo', email: 'bar', message: 'baz', user_name: nil, user_email: nil, to_users: 'admin@pinballmap.com', cc_users: [ 'super_admin@bar.test', 'foo@bar.test' ], subject: '(STAGING) Pinball Map - Message (Portland) from foo', remote_ip: '0.0.0.0', headers: nil, user_agent: 'Rails Testing' }, args: [] })
     end
 
     it 'should not send an email if the body is blank' do
-      expect { post 'contact_sent', params: { region: 'portland', contact_name: 'foo', contact_email: 'bar', contact_msg: nil, security_question: 'pinball' } }.to_not have_enqueued_job
+      expect { post 'contact_sent', params: { region: 'portland', contact_name: 'foo', contact_email: 'bar', contact_msg: nil, security_question: 'pinball', spam_check_token: spam_check_token } }.to_not have_enqueued_job
     end
 
     it 'should not send an email if the email is blank when logged out' do
       logout
 
-      expect { post 'contact_sent', params: { region: 'portland', contact_name: 'foo', contact_email: nil, contact_msg: 'hello', security_question: 'pinball' } }.to_not have_enqueued_job
+      expect { post 'contact_sent', params: { region: 'portland', contact_name: 'foo', contact_email: nil, contact_msg: 'hello', security_question: 'pinball', spam_check_token: spam_check_token } }.to_not have_enqueued_job
     end
 
     it 'should send an email if the email is blank when logged in' do
       login(@user)
 
-      expect { post 'contact_sent', params: { region: 'portland', contact_name: 'foo', contact_email: nil, contact_msg: 'hello', security_question: 'pinball' } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with('AdminMailer', 'send_admin_notification', 'deliver_now', { params: { name: 'foo', email: nil, message: 'hello', user_name: 'ssw', user_email: 'yeah@ok.test', to_users: 'admin@pinballmap.com', cc_users: [ 'super_admin@bar.test', 'foo@bar.test' ], subject: 'Pinball Map - Message (Portland) from ssw', remote_ip: '0.0.0.0', headers: nil, user_agent: 'Rails Testing' }, args: [] })
-    end
-
-    it 'should not send an email if the body contains a spam keyword' do
-      expect { post 'contact_sent', params: { region: 'portland', contact_name: 'foo', contact_email: 'bar', contact_msg: 'vape', security_question: 'pinball' } }.to_not have_enqueued_job
+      expect { post 'contact_sent', params: { region: 'portland', contact_name: 'foo', contact_email: nil, contact_msg: 'hello', security_question: 'pinball', spam_check_token: spam_check_token } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with('AdminMailer', 'send_admin_notification', 'deliver_now', { params: { name: 'foo', email: nil, message: 'hello', user_name: 'ssw', user_email: 'yeah@ok.test', to_users: 'admin@pinballmap.com', cc_users: [ 'super_admin@bar.test', 'foo@bar.test' ], subject: 'Pinball Map - Message (Portland) from ssw', remote_ip: '0.0.0.0', headers: nil, user_agent: 'Rails Testing' }, args: [] })
     end
 
     it 'should flash an error message if security test fails' do
@@ -130,12 +132,12 @@ describe PagesController, type: :controller do
     end
 
     it 'should not send an email if the body is too long' do
-      expect { post 'contact_sent', params: { region: 'portland', contact_email: 'bar', contact_msg: 'a' * 5001, security_question: 'pinball' } }.to_not have_enqueued_job
+      expect { post 'contact_sent', params: { region: 'portland', contact_email: 'bar', contact_msg: 'a' * 5001, security_question: 'pinball', spam_check_token: spam_check_token } }.to_not have_enqueued_job
       expect(flash.now[:alert]).to eq(ApplicationController::CONTACT_MESSAGE_TOO_LONG_MSG)
     end
 
     it 'should count a line break as one character' do
-      expect { post 'contact_sent', params: { region: 'portland', contact_email: 'bar', contact_msg: "a\r\n" * 2500, security_question: 'pinball' } }.to have_enqueued_job
+      expect { post 'contact_sent', params: { region: 'portland', contact_email: 'bar', contact_msg: "a\r\n" * 2500, security_question: 'pinball', spam_check_token: spam_check_token } }.to have_enqueued_job
     end
   end
 
@@ -147,7 +149,7 @@ describe PagesController, type: :controller do
     it 'should send an email to super admins only (no regional cc) when logged out' do
       logout
 
-      expect { post 'contact_sent', params: { contact_name: 'foo', contact_email: 'bar', contact_msg: 'baz', security_question: 'pinball' } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with('AdminMailer', 'send_admin_notification', 'deliver_now', { params: { name: 'foo', email: 'bar', message: 'baz', user_name: nil, user_email: nil, to_users: 'admin@pinballmap.com', cc_users: [ 'super_admin@bar.test' ], subject: 'Pinball Map - Message from foo', remote_ip: '0.0.0.0', headers: nil, user_agent: 'Rails Testing' }, args: [] })
+      expect { post 'contact_sent', params: { contact_name: 'foo', contact_email: 'bar', contact_msg: 'baz', security_question: 'pinball', spam_check_token: spam_check_token } }.to have_enqueued_job(ActionMailer::MailDeliveryJob).with('AdminMailer', 'send_admin_notification', 'deliver_now', { params: { name: 'foo', email: 'bar', message: 'baz', user_name: nil, user_email: nil, to_users: 'admin@pinballmap.com', cc_users: [ 'super_admin@bar.test' ], subject: 'Pinball Map - Message from foo', remote_ip: '0.0.0.0', headers: nil, user_agent: 'Rails Testing' }, args: [] })
     end
 
     it 'should send an email to super admins only (no regional cc) when logged in' do
@@ -157,13 +159,13 @@ describe PagesController, type: :controller do
     end
 
     it 'should not send an email if the body is blank' do
-      expect { post 'contact_sent', params: { contact_name: 'foo', contact_email: 'bar', contact_msg: nil, security_question: 'pinball' } }.to_not have_enqueued_job
+      expect { post 'contact_sent', params: { contact_name: 'foo', contact_email: 'bar', contact_msg: nil, security_question: 'pinball', spam_check_token: spam_check_token } }.to_not have_enqueued_job
     end
 
     it 'should not send an email if the email is blank when logged out' do
       logout
 
-      expect { post 'contact_sent', params: { contact_name: 'foo', contact_email: nil, contact_msg: 'hello', security_question: 'pinball' } }.to_not have_enqueued_job
+      expect { post 'contact_sent', params: { contact_name: 'foo', contact_email: nil, contact_msg: 'hello', security_question: 'pinball', spam_check_token: spam_check_token } }.to_not have_enqueued_job
     end
 
     it 'should flash an error message if security test fails' do

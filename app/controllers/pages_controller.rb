@@ -1,4 +1,6 @@
 class PagesController < ApplicationController
+  include FormSpamCheck
+
   SUBMISSION_TYPE_LABELS = {
     "add_location"      => "Add Location",
     "delete_location"   => "Delete Location",
@@ -14,31 +16,34 @@ class PagesController < ApplicationController
     "remove_picture"    => "Remove Picture",
     "contact_us"        => "Contact Us"
   }.freeze
+  CONTACT_THANKS_MSG = "Thanks for contacting us. We reply to nearly every message. Check your SPAM folder or whitelist admin@pinballmap.com".freeze
+  CONTACT_FORM_EXPIRED_MSG = "Your message was not sent because the form expired. Please go back, copy your message, reload the page, and try again.".freeze
+  CONTACT_SPAM_MSGS = {
+    csrf: CONTACT_FORM_EXPIRED_MSG,
+    form_token: CONTACT_FORM_EXPIRED_MSG,
+    honeypot: "Your message was not sent because our spam check blocked it. Please go back and try again without using autofill.",
+    too_fast: "Your message was not sent because the form was submitted too quickly. Please go back and try again."
+  }.freeze
   respond_to :html, only: %i[set_activities]
+  # contact_sent checks the token itself, so a stale one doesn't block logged-in users
+  skip_forgery_protection only: :contact_sent
   before_action :authenticate_user!, only: %i[submitted_new_location photos]
   rate_limit to: 5, within: 10.minutes, only: :contact_sent, name: "pages_contact_sent"
   rate_limit to: 30, within: 1.minutes, only: :recent_activity, name: "pages_recent_activity"
 
   def contact_sent
-    user = current_user.nil? ? nil : current_user
-    return if is_bot? || params["contact_msg"].blank? || (!user && params["contact_email"].blank?) || params["contact_msg"].match?(/vape/) || params["contact_msg"].match?(/seo/)
+    user = current_user
 
-    if contact_message_too_long?(params["contact_msg"])
-      flash.now[:alert] = CONTACT_MESSAGE_TOO_LONG_MSG
-      return
+    if !user && (reason = form_spam_reason)
+      return reject_contact(reason, CONTACT_SPAM_MSGS[reason])
     end
 
-    if user
-      @contact_thanks = "Thanks for contacting us. We reply to nearly every message. Check your SPAM folder or whitelist admin@pinballmap.com".freeze
-      send_admin_notification({ email: params["contact_email"], name: params["contact_name"], message: params["contact_msg"] }, @region, user)
-    else
-      if params["security_question"] =~ /pinball/i
-        @contact_thanks = "Thanks for contacting us. We reply to nearly every message. Check your SPAM folder or whitelist admin@pinballmap.com".freeze
-        send_admin_notification({ email: params["contact_email"], name: params["contact_name"], message: params["contact_msg"] }, @region, user)
-      else
-        flash.now[:alert] = "You failed the security test. Please go back and try again."
-      end
-    end
+    return if is_bot? || params["contact_msg"].blank? || (!user && params["contact_email"].blank?)
+    return reject_contact(:too_long, CONTACT_MESSAGE_TOO_LONG_MSG) if contact_message_too_long?(params["contact_msg"])
+    return reject_contact(:security_question, "You failed the security test. Please go back and try again.") unless user || params["security_question"] =~ /pinball/i
+
+    @contact_thanks = CONTACT_THANKS_MSG
+    send_admin_notification({ email: params["contact_email"], name: params["contact_name"], message: params["contact_msg"] }, @region, user)
   end
 
   def about
@@ -243,6 +248,11 @@ class PagesController < ApplicationController
   end
 
   private
+
+  def reject_contact(reason, message)
+    logger.info("Contact form rejected: #{reason}")
+    flash.now[:alert] = message
+  end
 
   # Grouped versions share one page, canonicalized to the group's lowest machine id like MapsController#map
   def machine_sitemap_entries
